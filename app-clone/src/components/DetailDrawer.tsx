@@ -41,7 +41,7 @@ export default function DetailDrawer({
     <div
       className={
         overlay
-          ? "card absolute top-5 right-7 bottom-7 z-30 flex w-[372px] flex-col overflow-y-auto p-[18px] shadow-[0_24px_64px_-12px_rgba(23,23,40,0.28)]"
+          ? "card absolute top-5 right-7 bottom-7 z-30 flex w-[372px] flex-col overflow-y-auto p-[18px] shadow-[0_24px_64px_-12px_rgba(22,16,50,0.28)]"
           : "card flex w-[372px] shrink-0 flex-col self-start p-[18px]"
       }
     >
@@ -86,7 +86,7 @@ export default function DetailDrawer({
       <div className="overflow-hidden rounded-xl border border-line">
         <table className="w-full text-[12.5px]">
           <thead>
-            <tr className="bg-[#fafaff] text-left text-muted">
+            <tr className="bg-[#FBFAFD] text-left text-muted">
               <th className="px-3.5 py-2 font-medium">Field</th>
               <th className="px-3.5 py-2 font-medium">Current Value</th>
               <th className="px-3.5 py-2 font-medium">Proposed Value</th>
@@ -142,7 +142,7 @@ export default function DetailDrawer({
         <div>
           <div className="flex items-center gap-3.5">
             {view.evidence.kind === "call" ? (
-              <span className="relative flex h-[84px] w-[148px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#3a3f5c] via-[#2a2d45] to-[#1d1f31]">
+              <span className="relative flex h-[84px] w-[148px] shrink-0 items-center justify-center overflow-hidden rounded-xl bg-gradient-to-br from-[#43434D] via-[#2B2B33] to-[#16161A]">
                 <span className="absolute inset-x-0 bottom-0 h-8 bg-gradient-to-t from-black/40 to-transparent" />
                 <span className="flex h-10 w-10 items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-sm">
                   <I n="play" size={16} fill />

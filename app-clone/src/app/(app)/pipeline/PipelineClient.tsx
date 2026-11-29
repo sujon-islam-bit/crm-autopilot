@@ -51,7 +51,7 @@ function DeltaLine({ kpi, days }: { kpi: Kpi; days: number }) {
   );
 }
 
-function MovementChart({ movement }: { movement: MovementRow[] }) {
+function MovementChart({ movement, currency }: { movement: MovementRow[]; currency: string }) {
   const maxRaw = Math.max(0, ...movement.flatMap((m) => [m.current, m.previous]));
   if (maxRaw <= 0) {
     return (
@@ -82,9 +82,9 @@ function MovementChart({ movement }: { movement: MovementRow[] }) {
         const y = padT + plotH * (1 - f);
         return (
           <g key={i}>
-            <line x1={padL} x2={W - 8} y1={y} y2={y} stroke="#eceef4" strokeWidth={1} />
-            <text x={padL - 8} y={y + 3.5} textAnchor="end" fontSize={10} fill="#9aa1b5">
-              {i === 0 ? "$0" : moneyShort(step * i)}
+            <line x1={padL} x2={W - 8} y1={y} y2={y} stroke="#F1F1F3" strokeWidth={1} />
+            <text x={padL - 8} y={y + 3.5} textAnchor="end" fontSize={10} fill="#6E6E7A">
+              {moneyShort(step * i, currency)}
             </text>
           </g>
         );
@@ -101,17 +101,17 @@ function MovementChart({ movement }: { movement: MovementRow[] }) {
             <rect x={gx - barW - 3} y={base - curH} width={barW} height={curH} rx={4} fill="#2b6bf0" />
             <rect x={gx + 3} y={base - prevH} width={barW} height={prevH} rx={4} fill="#c3cdf5" />
             {m.current > 0 && (
-              <text x={gx - barW / 2 - 3} y={base - curH - 5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#23283b">
-                {moneyShort(m.current)}
+              <text x={gx - barW / 2 - 3} y={base - curH - 5} textAnchor="middle" fontSize={10} fontWeight={700} fill="#16161A">
+                {moneyShort(m.current, currency)}
               </text>
             )}
             {m.previous > 0 && (
-              <text x={gx + barW / 2 + 3} y={base - prevH - 5} textAnchor="middle" fontSize={10} fontWeight={600} fill="#8a93a8">
-                {moneyShort(m.previous)}
+              <text x={gx + barW / 2 + 3} y={base - prevH - 5} textAnchor="middle" fontSize={10} fontWeight={600} fill="#6E6E7A">
+                {moneyShort(m.previous, currency)}
               </text>
             )}
             {lines.map((ln, li) => (
-              <text key={li} x={gx} y={base + 15 + li * 11} textAnchor="middle" fontSize={10.5} fill="#6b7280">
+              <text key={li} x={gx} y={base + 15 + li * 11} textAnchor="middle" fontSize={10.5} fill="#5E5E6A">
                 {ln}
               </text>
             ))}
@@ -131,6 +131,7 @@ export default function PipelineClient({
   rows,
   owners,
   hasConnection,
+  currency,
 }: {
   period: PeriodInfo;
   kpis: Kpi[];
@@ -140,6 +141,7 @@ export default function PipelineClient({
   rows: DealView[];
   owners: string[];
   hasConnection: boolean;
+  currency: string;
 }) {
   const router = useRouter();
   const [tab, setTab] = useState<TabKey>("all");
@@ -225,7 +227,7 @@ export default function PipelineClient({
         </div>
         <div className="flex items-center gap-3">
           <div className="relative">
-            <div className="flex items-center rounded-xl bg-[#eef0f7] p-1">
+            <div className="flex items-center rounded-xl bg-[#F1EFF6] p-1">
               {(["7", "30", "90"] as const).map((p) => (
                 <Link
                   key={p}
@@ -327,7 +329,7 @@ export default function PipelineClient({
             </div>
           </div>
           <div className="mt-2">
-            <MovementChart movement={movement} />
+            <MovementChart movement={movement} currency={currency} />
           </div>
         </section>
 
@@ -502,7 +504,7 @@ export default function PipelineClient({
                     <p className="text-[13px] font-bold">{r.name}</p>
                     {r.company && r.company !== r.name && <p className="text-[11.5px] text-faint">{r.company}</p>}
                   </td>
-                  <td className="px-3 py-3 text-[13px] font-semibold tabular-nums">{r.amount != null ? money(r.amount) : "—"}</td>
+                  <td className="px-3 py-3 text-[13px] font-semibold tabular-nums">{r.amount != null ? money(r.amount, currency) : "—"}</td>
                   <td className="px-3 py-3 whitespace-nowrap">
                     <span className="inline-flex items-center gap-1.5">
                       <span className="rounded-full bg-canvas px-2.5 py-[3px] text-[11px] font-semibold text-muted">
@@ -574,7 +576,7 @@ export default function PipelineClient({
 
       {selected && (
         <div className="fixed inset-0 z-30">
-          <DealDrawer deal={selected} onClose={() => setSelected(null)} />
+          <DealDrawer deal={selected} onClose={() => setSelected(null)} currency={currency} />
         </div>
       )}
     </div>

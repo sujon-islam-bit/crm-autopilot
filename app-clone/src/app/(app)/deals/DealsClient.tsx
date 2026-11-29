@@ -351,7 +351,7 @@ export default function DealsClient({
                 <I n="chevD" size={13} />
               </button>
               {newMenu && (
-                <div className="absolute right-0 z-40 mt-2 w-44 overflow-hidden rounded-xl border border-line bg-white shadow-[0_16px_40px_-12px_rgba(23,23,40,0.3)]">
+                <div className="absolute right-0 z-40 mt-2 w-44 overflow-hidden rounded-xl border border-line bg-white shadow-[0_16px_40px_-12px_rgba(22,16,50,0.3)]">
                   {(
                     [
                       ["deal", "New Deal"],
@@ -566,7 +566,7 @@ export default function DealsClient({
                     <col style={{ width: 40 }} />
                   </colgroup>
                   <thead>
-                    <tr className="border-b border-line bg-[#fafaff] text-left text-[11.5px] tracking-wide text-muted uppercase">
+                    <tr className="border-b border-line bg-[#FBFAFD] text-left text-[11.5px] tracking-wide text-muted uppercase">
                       <th className="w-9 px-3 py-3">
                         {canWrite && (
                           <input
@@ -600,7 +600,7 @@ export default function DealsClient({
                       <tr
                         key={r.id}
                         onClick={() => selectDeal(r)}
-                        className={`cursor-pointer hover:bg-[#fafaff] ${selected?.type === "deal" && selected.id === r.id ? "bg-violet-soft" : ""}`}
+                        className={`cursor-pointer hover:bg-[#FBFAFD] ${selected?.type === "deal" && selected.id === r.id ? "bg-violet-soft" : ""}`}
                       >
                         <td className="px-3 py-3" onClick={(e) => e.stopPropagation()}>
                           {canWrite && (
@@ -630,7 +630,7 @@ export default function DealsClient({
                             "—"
                           )}
                         </td>
-                        <td className="px-3 py-3 font-bold">{money(r.amount)}</td>
+                        <td className="px-3 py-3 font-bold">{money(r.amount, data.currency)}</td>
                         <td className="px-3 py-3">
                           <span className={`rounded-full px-2.5 py-[3px] text-[11px] font-semibold whitespace-nowrap ${STAGE_PILL[r.stage] ?? "bg-canvas text-muted"}`}>
                             {r.stage}
@@ -668,7 +668,7 @@ export default function DealsClient({
                             <I n="dots" size={15} />
                           </button>
                           {menuFor === r.id && (
-                            <div className="absolute right-3 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white shadow-[0_16px_40px_-12px_rgba(23,23,40,0.3)]">
+                            <div className="absolute right-3 z-40 mt-1 w-48 overflow-hidden rounded-xl border border-line bg-white shadow-[0_16px_40px_-12px_rgba(22,16,50,0.3)]">
                               <button onClick={() => selectDeal(r)} className="block w-full px-3.5 py-2.5 text-left text-[12.5px] font-medium text-ink2 hover:bg-canvas">
                                 View details
                               </button>
@@ -712,7 +712,7 @@ export default function DealsClient({
                         {(r.company ?? r.name).charAt(0).toUpperCase()}
                       </span>
                       <span className="min-w-0 flex-1 truncate text-[13.5px] font-bold">{r.name}</span>
-                      <span className="text-[15px] font-extrabold">{money(r.amount)}</span>
+                      <span className="text-[15px] font-extrabold">{money(r.amount, data.currency)}</span>
                     </span>
                     <span className="mt-2.5 flex items-center gap-2">
                       <span className={`rounded-full px-2.5 py-[3px] text-[11px] font-semibold ${STAGE_PILL[r.stage] ?? "bg-canvas text-muted"}`}>{r.stage}</span>
@@ -738,7 +738,7 @@ export default function DealsClient({
           <div className="card mt-4 overflow-hidden">
             <table className="w-full text-[13px]" id="accounts-table">
               <thead>
-                <tr className="border-b border-line bg-[#fafaff] text-left text-[11.5px] tracking-wide text-muted uppercase">
+                <tr className="border-b border-line bg-[#FBFAFD] text-left text-[11.5px] tracking-wide text-muted uppercase">
                   <th className="px-4 py-3 font-semibold">Company</th>
                   <th className="px-4 py-3 font-semibold">Industry</th>
                   <th className="px-4 py-3 font-semibold">Deals</th>
@@ -752,7 +752,7 @@ export default function DealsClient({
                   <tr
                     key={a.name}
                     onClick={() => selectAccount(a)}
-                    className={`cursor-pointer hover:bg-[#fafaff] ${selected?.type === "account" && selected.id === a.name ? "bg-violet-soft" : ""}`}
+                    className={`cursor-pointer hover:bg-[#FBFAFD] ${selected?.type === "account" && selected.id === a.name ? "bg-violet-soft" : ""}`}
                   >
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-2.5 font-semibold">
@@ -764,7 +764,7 @@ export default function DealsClient({
                     </td>
                     <td className="px-4 py-3 text-ink2">{a.industry ?? "—"}</td>
                     <td className="px-4 py-3 text-ink2">{a.dealsCount}</td>
-                    <td className="px-4 py-3 font-bold">{money(a.openValue)}</td>
+                    <td className="px-4 py-3 font-bold">{money(a.openValue, data.currency)}</td>
                     <td className="px-4 py-3 text-ink2">{a.contactsCount}</td>
                     <td className="px-4 py-3 text-ink2">{a.lastActivityLabel}</td>
                   </tr>
@@ -781,7 +781,7 @@ export default function DealsClient({
           <div className="card mt-4 overflow-hidden">
             <table className="w-full text-[13px]" id="contacts-table">
               <thead>
-                <tr className="border-b border-line bg-[#fafaff] text-left text-[11.5px] tracking-wide text-muted uppercase">
+                <tr className="border-b border-line bg-[#FBFAFD] text-left text-[11.5px] tracking-wide text-muted uppercase">
                   <th className="px-4 py-3 font-semibold">Name</th>
                   <th className="px-4 py-3 font-semibold">Title</th>
                   <th className="px-4 py-3 font-semibold">Company</th>
@@ -794,7 +794,7 @@ export default function DealsClient({
                   <tr
                     key={c.id}
                     onClick={() => selectContact(c)}
-                    className={`cursor-pointer hover:bg-[#fafaff] ${selected?.type === "contact" && selected.id === c.id ? "bg-violet-soft" : ""}`}
+                    className={`cursor-pointer hover:bg-[#FBFAFD] ${selected?.type === "contact" && selected.id === c.id ? "bg-violet-soft" : ""}`}
                   >
                     <td className="px-4 py-3">
                       <span className="flex items-center gap-2.5 font-semibold">
@@ -822,7 +822,7 @@ export default function DealsClient({
           <div className="card mt-4 overflow-hidden">
             <table className="w-full text-[13px]" id="recent-table">
               <thead>
-                <tr className="border-b border-line bg-[#fafaff] text-left text-[11.5px] tracking-wide text-muted uppercase">
+                <tr className="border-b border-line bg-[#FBFAFD] text-left text-[11.5px] tracking-wide text-muted uppercase">
                   <th className="px-4 py-3 font-semibold">Record</th>
                   <th className="px-4 py-3 font-semibold">Type</th>
                   <th className="px-4 py-3 font-semibold">Detail</th>
@@ -842,7 +842,7 @@ export default function DealsClient({
                         if (c) selectContact(c);
                       }
                     }}
-                    className="cursor-pointer hover:bg-[#fafaff]"
+                    className="cursor-pointer hover:bg-[#FBFAFD]"
                   >
                     <td className="px-4 py-3 font-semibold">{r.name}</td>
                     <td className="px-4 py-3">
@@ -921,6 +921,7 @@ export default function DealsClient({
               setPanelTab={setPanelTab}
               crmPortalId={data.crmPortalId}
               onClose={() => setPanelOpen(false)}
+              currency={data.currency}
             />
           )}
           {selAccount && (
@@ -938,7 +939,7 @@ export default function DealsClient({
               }}
             />
           )}
-          {selContact && <ContactPanel contact={selContact} onClose={() => setPanelOpen(false)} />}
+          {selContact && <ContactPanel contact={selContact} onClose={() => setPanelOpen(false)} currency={data.currency} />}
         </aside>
       )}
 
@@ -1017,12 +1018,14 @@ function DealPanel({
   setPanelTab,
   crmPortalId,
   onClose,
+  currency,
 }: {
   deal: DealRow;
   panelTab: PanelTab;
   setPanelTab: (t: PanelTab) => void;
   crmPortalId: string | null;
   onClose: () => void;
+  currency: string;
 }) {
   const company = deal.company ?? deal.name;
   return (
@@ -1066,7 +1069,7 @@ function DealPanel({
               {deal.stage}
             </span>
           </div>
-          <p className="mt-1 text-[24px] leading-none font-extrabold tracking-tight">{money(deal.amount)}</p>
+          <p className="mt-1 text-[24px] leading-none font-extrabold tracking-tight">{money(deal.amount, currency)}</p>
           {deal.description && <p className="mt-2 text-[12.5px] leading-snug text-muted">{deal.description}</p>}
 
           <div className="mt-4 flex flex-col gap-2.5 text-[12.5px]">
@@ -1329,7 +1332,7 @@ function AccountPanel({
         <span className="flex items-center gap-2.5">
           <I n="dollar" size={14} className="text-faint" />
           <span className="w-[86px] text-muted">Open Value</span>
-          <span className="ml-auto font-semibold">{money(account.openValue)}</span>
+          <span className="ml-auto font-semibold">{money(account.openValue, data.currency)}</span>
         </span>
         <span className="flex items-center gap-2.5">
           <I n="users" size={14} className="text-faint" />
@@ -1349,7 +1352,7 @@ function AccountPanel({
           <button key={d.id} onClick={() => onDeal(d.id)} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5 text-left hover:bg-canvas">
             <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{d.name}</span>
             <span className={`rounded-full px-2 py-[2px] text-[10.5px] font-semibold ${STAGE_PILL[d.stage] ?? "bg-canvas text-muted"}`}>{d.stage}</span>
-            <span className="text-[12.5px] font-bold">{money(d.amount)}</span>
+            <span className="text-[12.5px] font-bold">{money(d.amount, data.currency)}</span>
           </button>
         ))}
         {deals.length === 0 && <p className="text-[12.5px] text-muted">No deals at this account yet.</p>}
@@ -1377,7 +1380,7 @@ function AccountPanel({
   );
 }
 
-function ContactPanel({ contact, onClose }: { contact: ContactRow; onClose: () => void }) {
+function ContactPanel({ contact, onClose, currency }: { contact: ContactRow; onClose: () => void; currency: string }) {
   return (
     <div>
       <PanelHeader
@@ -1424,7 +1427,7 @@ function ContactPanel({ contact, onClose }: { contact: ContactRow; onClose: () =
           <div key={d.id} className="flex items-center gap-2 rounded-xl border border-line px-3 py-2.5">
             <span className="min-w-0 flex-1 truncate text-[12.5px] font-semibold">{d.name}</span>
             <span className={`rounded-full px-2 py-[2px] text-[10.5px] font-semibold ${STAGE_PILL[d.stage] ?? "bg-canvas text-muted"}`}>{d.stage}</span>
-            <span className="text-[12.5px] font-bold">{money(d.amount)}</span>
+            <span className="text-[12.5px] font-bold">{money(d.amount, currency)}</span>
           </div>
         ))}
         {contact.deals.length === 0 && <p className="text-[12.5px] text-muted">No deals at this company.</p>}
@@ -1477,7 +1480,7 @@ function CreateModal({
     });
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16161d]/40 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16161A]/40 p-4" onClick={onClose}>
       <div className="card w-[420px] p-5" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-[16px] font-extrabold tracking-tight">
@@ -1540,7 +1543,7 @@ function CreateModal({
               <input className={`${inputCls} mt-1`} value={f.industry} onChange={set("industry")} placeholder="e.g. Software" />
             </label>
           )}
-          {error && <p className="rounded-lg bg-[#fdecec] px-3 py-2 text-[12.5px] font-medium text-red">{error}</p>}
+          {error && <p className="rounded-lg bg-[#F7ECEA] px-3 py-2 text-[12.5px] font-medium text-red">{error}</p>}
           <span className="mt-1 flex justify-end gap-2">
             <button onClick={onClose} className="btn-outline px-3.5 py-[8px] text-[13px] font-semibold">
               Cancel

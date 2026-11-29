@@ -148,7 +148,7 @@ export default function HelpClient({ data }: { data: HelpWorkspaceData }) {
                   value={query}
                   onChange={(e) => setQuery(e.target.value)}
                   placeholder="Search help — try 'rollback' or 'invite'…"
-                  className="w-full rounded-2xl border border-line bg-white py-[14px] pr-11 pl-11 text-[14.5px] shadow-[0_1px_2px_rgba(16,16,30,0.04)] outline-none placeholder:text-faint"
+                  className="w-full rounded-2xl border border-line bg-white py-[14px] pr-11 pl-11 text-[14.5px] shadow-[0_1px_2px_rgba(22,16,50,0.04)] outline-none placeholder:text-faint"
                 />
                 {searching && (
                   <button

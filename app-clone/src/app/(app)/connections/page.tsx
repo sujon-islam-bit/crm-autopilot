@@ -21,7 +21,7 @@ async function ConnectionsInner() {
 export default function ConnectionsPage() {
   return (
     <Suspense
-      fallback={<div className="animate-pulse px-7 pt-5 text-[13px] text-[#8a8fa3]">Loading connections…</div>}
+      fallback={<div className="animate-pulse px-7 pt-5 text-[13px] text-[#6E6E7A]">Loading connections…</div>}
     >
       <ConnectionsInner />
     </Suspense>

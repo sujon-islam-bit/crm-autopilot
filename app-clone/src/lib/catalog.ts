@@ -53,8 +53,8 @@ export const CATALOG: CatalogApp[] = [
     category: "CRM & Marketing",
     blurb: "Sync contacts, deals and activities with HubSpot.",
     icon: "plug",
-    color: "#ff7a59",
-    tint: "#ffe9e2",
+    color: "#16161A",
+    tint: "#F1EFF6",
     permissions: [
       read("read_contacts", "Read contacts", "Names, emails, titles and companies."),
       read("read_deals", "Read deals", "Amounts, stages, close dates and owners."),
@@ -71,8 +71,8 @@ export const CATALOG: CatalogApp[] = [
     category: "CRM Platform",
     blurb: "Sync your data with Salesforce.",
     icon: "layers",
-    color: "#00a1e0",
-    tint: "#e1f3fc",
+    color: "#43434D",
+    tint: "#F1EFF6",
     permissions: [
       read("read_accounts", "Read accounts & contacts", "Account and contact records in Salesforce."),
       read("read_opps", "Read opportunities", "Amounts, stages and close dates."),
@@ -88,8 +88,8 @@ export const CATALOG: CatalogApp[] = [
     category: "Email",
     blurb: "Import emails and send follow-ups.",
     icon: "mail",
-    color: "#ea4335",
-    tint: "#fdecea",
+    color: "#18181B",
+    tint: "#F1EFF6",
     permissions: [
       read("read_threads", "Read email threads", "Full conversations with your buyers — the AI reads these to propose updates."),
       read("read_headers", "Read sender, subject & labels", "Who wrote, about what, and how the thread is labelled."),
@@ -106,8 +106,8 @@ export const CATALOG: CatalogApp[] = [
     category: "Calendar",
     blurb: "Sync meetings and events.",
     icon: "calendar",
-    color: "#4285f4",
-    tint: "#e8f0fe",
+    color: "#5E5E6A",
+    tint: "#F1EFF6",
     permissions: [
       read("read_events", "Read calendar events", "Meetings the AI uses to propose updates."),
       read("read_attendees", "Read attendees & titles", "Who was in the meeting and what it was about."),
@@ -123,8 +123,8 @@ export const CATALOG: CatalogApp[] = [
     category: "Team Communication",
     blurb: "Get notifications and alerts.",
     icon: "msg",
-    color: "#611f69",
-    tint: "#f2e7f5",
+    color: "#2B2B33",
+    tint: "#F1EFF6",
     permissions: [
       read("read_channels", "Read channel list", "So you can choose where alerts are posted."),
       write("write_notify", "Post notifications", "Sync summaries posted to a channel."),
@@ -138,8 +138,8 @@ export const CATALOG: CatalogApp[] = [
     category: "Video Meetings",
     blurb: "Sync meetings and transcripts.",
     icon: "play",
-    color: "#2d8cff",
-    tint: "#e5f2ff",
+    color: "#6E6E7A",
+    tint: "#F1EFF6",
     permissions: [
       read("read_meetings", "Read meeting list", "Past and upcoming Zoom meetings."),
       read("read_transcripts", "Read transcripts & recordings", "The AI reads transcripts to propose updates."),
@@ -149,12 +149,12 @@ export const CATALOG: CatalogApp[] = [
 ];
 
 export const FUTURE_APPS: FutureApp[] = [
-  { id: "outlook", name: "Microsoft Outlook", category: "Email", blurb: "Import Outlook email and send follow-ups.", icon: "mail", color: "#0072c6", tint: "#e5f1fa" },
-  { id: "ms365cal", name: "Microsoft 365 Calendar", category: "Calendar", blurb: "Sync Outlook meetings and events.", icon: "calendar", color: "#0078d4", tint: "#e5f2fa" },
-  { id: "gmeet", name: "Google Meet", category: "Video Meetings", blurb: "Sync Meet recordings and transcripts.", icon: "play", color: "#00832d", tint: "#e6f4ea" },
-  { id: "linkedin", name: "LinkedIn Enrichment", category: "Enrichment", blurb: "Enrich contacts with LinkedIn data.", icon: "users", color: "#0a66c2", tint: "#e7f1fa" },
-  { id: "notion", name: "Notion", category: "Notes & Docs", blurb: "Sync notes and docs into your CRM context.", icon: "file", color: "#37352f", tint: "#efefed" },
-  { id: "customapi", name: "Custom API / Webhooks", category: "Developer", blurb: "Connect any tool with a custom API or webhooks.", icon: "gear", color: "#6c3ce9", tint: "#efeaff" },
+  { id: "outlook", name: "Microsoft Outlook", category: "Email", blurb: "Import Outlook email and send follow-ups.", icon: "mail", color: "#43434D", tint: "#F1EFF6" },
+  { id: "ms365cal", name: "Microsoft 365 Calendar", category: "Calendar", blurb: "Sync Outlook meetings and events.", icon: "calendar", color: "#5E5E6A", tint: "#F1EFF6" },
+  { id: "gmeet", name: "Google Meet", category: "Video Meetings", blurb: "Sync Meet recordings and transcripts.", icon: "play", color: "#6E6E7A", tint: "#F1EFF6" },
+  { id: "linkedin", name: "LinkedIn Enrichment", category: "Enrichment", blurb: "Enrich contacts with LinkedIn data.", icon: "users", color: "#18181B", tint: "#F1EFF6" },
+  { id: "notion", name: "Notion", category: "Notes & Docs", blurb: "Sync notes and docs into your CRM context.", icon: "file", color: "#16161A", tint: "#F1EFF6" },
+  { id: "customapi", name: "Custom API / Webhooks", category: "Developer", blurb: "Connect any tool with a custom API or webhooks.", icon: "gear", color: "#16161A", tint: "#F1EFF6" },
 ];
 
 export const PROVIDER_NAMES: Record<string, string> = {

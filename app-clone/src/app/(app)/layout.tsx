@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import Sidebar from "../../components/Sidebar";
 import TopBar from "../../components/TopBar";
+import IdleSignOut from "../../components/IdleSignOut";
 import { requireWorkspace } from "../../lib/session";
 import { prisma } from "../../lib/db";
 import { timeAgo } from "../../lib/constants";
@@ -19,6 +20,10 @@ const ROLE_LABEL: Record<string, string> = {
 async function Shell({ children }: { children: React.ReactNode }) {
   await connection();
   const { user, workspace, role, roleLabel } = await requireWorkspace();
+  const selfRow = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { idleTimeoutMinutes: true },
+  });
   const [conn, auditsToday] = await Promise.all([
     prisma.connection.findFirst({
       where: { workspaceId: workspace.id, lastSyncAt: { not: null } },
@@ -70,15 +75,17 @@ async function Shell({ children }: { children: React.ReactNode }) {
   ];
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="app-shell flex h-screen overflow-hidden">
+      <IdleSignOut minutes={selfRow?.idleTimeoutMinutes ?? null} />
       <Sidebar
         pendingCount={pendingCount}
         userName={displayName}
         userRole={roleLabel ?? ROLE_LABEL[role] ?? "Member"}
+        userImage={user.image ?? null}
         hiddenHrefs={hiddenHrefs}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
-        <TopBar healthScore={workspace.healthScore} syncText={syncText} bellCount={auditsToday} userName={displayName} />
+        <TopBar healthScore={workspace.healthScore} syncText={syncText} bellCount={auditsToday} userName={displayName} userImage={user.image ?? null} />
         <main className="flex-1">{children}</main>
       </div>
     </div>
@@ -89,7 +96,32 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense
       fallback={
-        <div className="flex h-screen items-center justify-center text-sm text-muted">Loading…</div>
+        /* Instant shell skeleton (Light Ink performance spec): the sidebar +
+           header shape renders immediately with #EFEDF4 shimmer blocks in
+           place of data, instead of a spinner or blank screen, while the
+           real shell's data loads. Purely visual — no logic lives here. */
+        <div className="flex h-screen overflow-hidden bg-[#F6F5F9]" aria-hidden="true">
+          <div className="hidden w-[204px] shrink-0 flex-col gap-3 border-r border-[#E8E6EE] bg-white px-3.5 py-5 min-[900px]:flex">
+            <div className="h-8 w-32 animate-pulse rounded-lg bg-[#EFEDF4]" />
+            <div className="mt-4 h-9 w-full animate-pulse rounded-[10px] bg-[#EFEDF4]" />
+            <div className="mt-4 flex flex-col gap-2">
+              {Array.from({ length: 8 }).map((_, i) => (
+                <div key={i} className="h-8 w-full animate-pulse rounded-[10px] bg-[#EFEDF4]" />
+              ))}
+            </div>
+            <div className="mt-auto h-24 w-full animate-pulse rounded-2xl bg-[#EFEDF4]" />
+          </div>
+          <div className="min-w-0 flex-1 px-7 pt-5">
+            <div className="h-11 w-[46%] animate-pulse rounded-full bg-[#EFEDF4]" />
+            <div className="mt-8 h-8 w-56 animate-pulse rounded-lg bg-[#EFEDF4]" />
+            <div className="mt-5 grid grid-cols-4 gap-4 max-[1200px]:grid-cols-2">
+              {Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-24 animate-pulse rounded-[14px] bg-[#EFEDF4]" />
+              ))}
+            </div>
+            <div className="mt-4 h-64 w-full animate-pulse rounded-[14px] bg-[#EFEDF4]" />
+          </div>
+        </div>
       }
     >
       <Shell>{children}</Shell>

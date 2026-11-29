@@ -23,9 +23,9 @@ import { approveAction, rejectAction } from "../lib/actions";
  * thread rows) and back.
  * Palette taken from BuilderAI's globals.css :root tokens, applied to this
  * page only:
- *   brand #d23b72 · background #fafafa · foreground #161616 · card #ffffff
- *   muted fill #f0f0f0 (user pill, row hovers, secondary button)
- *   muted-foreground #5c5c5c · border #e6e6e6 · focus ring = brand
+ *   brand #18181B · background #fafafa · foreground #16161A · card #ffffff
+ *   muted fill #F1EFF6 (user pill, row hovers, secondary button)
+ *   muted-foreground #5E5E6A · border #E8E6EE · focus ring = brand
  * No CRM violet anywhere on this page.
  */
 export default function AssistantClient({
@@ -172,7 +172,7 @@ export default function AssistantClient({
           e.preventDefault();
           void send(input);
         }}
-        className="rounded-2xl border border-[#e6e6e6] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] transition-colors focus-within:border-[#d23b72]"
+        className="rounded-2xl border border-[#E8E6EE] bg-white shadow-[0_1px_3px_rgba(0,0,0,0.06)] transition-colors focus-within:border-[#18181B]"
       >
         <textarea
           ref={inputRef}
@@ -188,23 +188,23 @@ export default function AssistantClient({
           disabled={limited}
           placeholder={limited ? "Today's assistant limit reached" : "Ask anything or tell me what to do…"}
           style={{ boxShadow: "none" }}
-          className="w-full resize-none border-0 bg-transparent px-4 pt-3.5 pb-1 text-[14px] text-[#161616] shadow-none outline-none placeholder:text-[#9a9a9a] focus:shadow-none disabled:cursor-not-allowed"
+          className="w-full resize-none border-0 bg-transparent px-4 pt-3.5 pb-1 text-[14px] text-[#16161A] shadow-none outline-none placeholder:text-[#6E6E7A] focus:shadow-none disabled:cursor-not-allowed"
         />
         <div className="flex items-center px-3 pb-2.5">
-          <span className="pl-1 text-[12px] text-[#5c5c5c]">
+          <span className="pl-1 text-[12px] text-[#5E5E6A]">
             Workspace data only — nothing sends without your approval
           </span>
           <button
             type="submit"
             aria-label="Send"
             disabled={sending || limited || !input.trim()}
-            className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-full bg-[#d23b72] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
+            className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             <I n="arrowR" size={16} className="-rotate-90" />
           </button>
         </div>
       </form>
-      <p className={`mt-2 text-center text-[11.5px] ${limited ? "font-semibold text-red" : "text-[#5c5c5c]"}`}>
+      <p className={`mt-2 text-center text-[11.5px] ${limited ? "font-semibold text-red" : "text-[#5E5E6A]"}`}>
         {limited
           ? `0 of ${limit} left today — the limit resets tomorrow, or an admin can raise it in Settings → AI Preferences.`
           : `${remaining} of ${limit} left today`}
@@ -220,7 +220,7 @@ export default function AssistantClient({
        region scrolls internally, and the composer is always the last
        element at the bottom edge of the screen — even for a one-message
        conversation (Sujon's circled-screenshot correction). */
-    <div className="flex h-full bg-[#fafafa] text-[#161616]">
+    <div className="flex h-full bg-[#fafafa] text-[#16161A]">
       {/* ---- Chat column (history lives in the main sidebar) ---- */}
       <div className="mx-auto flex min-h-0 w-full max-w-[760px] min-w-0 flex-1 flex-col px-6 pt-6">
         {view === "history" ? (
@@ -232,21 +232,21 @@ export default function AssistantClient({
             <div className="flex items-center">
               <button
                 onClick={() => setView("chat")}
-                className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#d23b72] hover:underline"
+                className="inline-flex items-center gap-1.5 text-[13.5px] font-medium text-[#18181B] hover:underline"
               >
                 <I n="arrowR" size={14} className="rotate-180" /> Back
               </button>
             </div>
-            <h1 className="mt-5 text-[20px] font-semibold tracking-tight text-[#161616]">Chat history</h1>
+            <h1 className="mt-5 text-[20px] font-semibold tracking-tight text-[#16161A]">Chat history</h1>
             <div className="mt-4 flex flex-col">
               <button
                 onClick={startNewChat}
-                className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-[#161616] transition-colors hover:bg-[#f0f0f0]"
+                className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-[14px] font-medium text-[#16161A] transition-colors hover:bg-[#F1EFF6]"
               >
-                <I n="plus" size={15} className="shrink-0 text-[#d23b72]" /> New chat
+                <I n="plus" size={15} className="shrink-0 text-[#18181B]" /> New chat
               </button>
               {threads.length === 0 && (
-                <p className="px-3 py-3 text-[13.5px] text-[#5c5c5c]">
+                <p className="px-3 py-3 text-[13.5px] text-[#5E5E6A]">
                   No conversations yet — your chats will appear here.
                 </p>
               )}
@@ -254,14 +254,14 @@ export default function AssistantClient({
                 <button
                   key={t.threadId}
                   onClick={() => pickThread(t.threadId)}
-                  className="rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#f0f0f0]"
+                  className="rounded-xl px-3 py-2.5 text-left transition-colors hover:bg-[#F1EFF6]"
                 >
                   <span
-                    className={`block truncate text-[14px] text-[#161616] ${t.threadId === threadId ? "font-semibold" : ""}`}
+                    className={`block truncate text-[14px] text-[#16161A] ${t.threadId === threadId ? "font-semibold" : ""}`}
                   >
                     {t.title}
                   </span>
-                  <span className="mt-0.5 block text-[12px] text-[#5c5c5c]">{formatWhen(t.updatedAt)}</span>
+                  <span className="mt-0.5 block text-[12px] text-[#5E5E6A]">{formatWhen(t.updatedAt)}</span>
                 </button>
               ))}
             </div>
@@ -277,8 +277,8 @@ export default function AssistantClient({
              No sub-line, no suggestion cards. */
           <>
             <div className="flex min-h-0 flex-1 flex-col items-center justify-center">
-              <I n="sparkle" size={26} className="text-[#161616]" />
-              <h1 className="mt-4 text-center text-[24px] font-semibold tracking-tight text-[#161616]">
+              <I n="sparkle" size={26} className="text-[#16161A]" />
+              <h1 className="mt-4 text-center text-[24px] font-semibold tracking-tight text-[#16161A]">
                 What should I do for your pipeline?
               </h1>
             </div>
@@ -290,7 +290,7 @@ export default function AssistantClient({
                 in their own flex-1 scroll region; the composer below is the
                 column's last child, pinned to the bottom edge by layout. */}
             <div className="flex items-center gap-2">
-              <h1 className="min-w-0 truncate text-[15px] font-semibold text-[#161616]">{threadTitle}</h1>
+              <h1 className="min-w-0 truncate text-[15px] font-semibold text-[#16161A]">{threadTitle}</h1>
             </div>
 
             <div ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto">
@@ -298,15 +298,15 @@ export default function AssistantClient({
               {messages.map((m) =>
                 m.role === "user" ? (
                   <div key={m.id} className="flex justify-end">
-                    <div className="max-w-[85%] rounded-2xl bg-[#f0f0f0] px-4 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap text-[#161616]">
+                    <div className="max-w-[85%] rounded-2xl bg-[#F1EFF6] px-4 py-2.5 text-[14px] leading-relaxed whitespace-pre-wrap text-[#16161A]">
                       {m.content}
                     </div>
                   </div>
                 ) : (
-                  <div key={m.id} className="text-[14px] leading-relaxed text-[#161616]">
+                  <div key={m.id} className="text-[14px] leading-relaxed text-[#16161A]">
                     {m.narration && (
-                      <div className="mb-1.5 flex items-center gap-1.5 text-[13px] text-[#5c5c5c]">
-                        <I n="sparkle" size={13} className="shrink-0 text-[#d23b72]" /> {m.narration}
+                      <div className="mb-1.5 flex items-center gap-1.5 text-[13px] text-[#5E5E6A]">
+                        <I n="sparkle" size={13} className="shrink-0 text-[#18181B]" /> {m.narration}
                       </div>
                     )}
                     <div className="whitespace-pre-wrap">{m.content}</div>
@@ -315,8 +315,8 @@ export default function AssistantClient({
                         <div key={i} className="mt-2.5 flex flex-col gap-[7px]">
                           {b.rows.map((d) => (
                             <p key={d.name} className="text-[14px] leading-relaxed">
-                              <span className="font-semibold text-[#161616]">{d.name}</span>
-                              <span className="text-[#5c5c5c]">
+                              <span className="font-semibold text-[#16161A]">{d.name}</span>
+                              <span className="text-[#5E5E6A]">
                                 {" — "}
                                 {d.company ? `${d.company} · ` : ""}
                                 {d.stage}
@@ -335,7 +335,7 @@ export default function AssistantClient({
                         <Link
                           key={i}
                           href={b.href}
-                          className="mt-2.5 inline-block text-[13.5px] font-medium text-[#d23b72] hover:underline"
+                          className="mt-2.5 inline-block text-[13.5px] font-medium text-[#18181B] hover:underline"
                         >
                           {b.label}
                         </Link>
@@ -357,12 +357,12 @@ export default function AssistantClient({
                 ),
               )}
               {sending && (
-                <div className="flex items-center gap-2 text-[13.5px] text-[#5c5c5c]">
-                  <span className="animate-pulse text-[#d23b72]">✦</span>
+                <div className="flex items-center gap-2 text-[13.5px] text-[#5E5E6A]">
+                  <span className="animate-pulse text-[#18181B]">✦</span>
                   Looking at your workspace data…
                 </div>
               )}
-              {loadingThread && <div className="text-[13.5px] text-[#5c5c5c]">Loading conversation…</div>}
+              {loadingThread && <div className="text-[13.5px] text-[#5E5E6A]">Loading conversation…</div>}
               </div>
             </div>
 
@@ -423,29 +423,29 @@ function ProposalCard({
   /* The ONLY card in the conversation — BuilderAI's created-agent card:
      one subtle border on white, title + muted status, actions on the right. */
   return (
-    <div className="mt-3 rounded-xl border border-[#e6e6e6] bg-white px-4 py-3">
+    <div className="mt-3 rounded-xl border border-[#E8E6EE] bg-white px-4 py-3">
       <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1 basis-60">
-          <div className="flex items-center gap-1.5 text-[14px] font-medium text-[#161616]">
-            <I n="sparkle" size={14} className="shrink-0 text-[#d23b72]" />
+          <div className="flex items-center gap-1.5 text-[14px] font-medium text-[#16161A]">
+            <I n="sparkle" size={14} className="shrink-0 text-[#18181B]" />
             <span className="break-words">{card.title}</span>
           </div>
-          <p className="mt-0.5 text-[12.5px] text-[#5c5c5c]">{statusLine}</p>
-          <p className="mt-1 text-[13.5px] leading-relaxed text-[#3c3f4d]">{card.summary}</p>
+          <p className="mt-0.5 text-[12.5px] text-[#5E5E6A]">{statusLine}</p>
+          <p className="mt-1 text-[13.5px] leading-relaxed text-[#43434D]">{card.summary}</p>
         </div>
         {pending && card.canDecide && (
           <div className="ml-auto flex shrink-0 gap-2">
             <button
               onClick={() => void decide("dismiss")}
               disabled={busy}
-              className="rounded-lg bg-[#f0f0f0] px-4 py-[7px] text-[13px] font-medium text-[#161616] transition-colors hover:bg-[#e6e6e6] disabled:opacity-50"
+              className="rounded-lg bg-[#F1EFF6] px-4 py-[7px] text-[13px] font-medium text-[#16161A] transition-colors hover:bg-[#E8E6EE] disabled:opacity-50"
             >
               Dismiss
             </button>
             <button
               onClick={() => void decide("approve")}
               disabled={busy}
-              className="rounded-lg bg-[#d23b72] px-4 py-[7px] text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+              className="rounded-lg bg-[#18181B] px-4 py-[7px] text-[13px] font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
             >
               {busy ? "Working…" : "Approve"}
             </button>
@@ -453,9 +453,9 @@ function ProposalCard({
         )}
       </div>
       {pending && !card.canDecide && (
-        <p className="mt-2 text-[12.5px] text-[#5c5c5c]">
+        <p className="mt-2 text-[12.5px] text-[#5E5E6A]">
           Your role can view this proposal but not decide it — an Owner, Admin or Manager can approve it in{" "}
-          <Link href="/approvals" className="font-medium text-[#d23b72] hover:underline">
+          <Link href="/approvals" className="font-medium text-[#18181B] hover:underline">
             Approvals
           </Link>
           .

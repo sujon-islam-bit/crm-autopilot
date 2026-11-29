@@ -82,8 +82,8 @@ export default function ProposalRow({
   return (
     <div
       onClick={() => onSelect(view)}
-      className={`relative flex cursor-pointer items-center gap-3 px-4 py-[13px] transition-colors hover:bg-[#fafaff] ${
-        selected ? "bg-[#f4f7ff]" : ""
+      className={`relative flex cursor-pointer items-center gap-3 px-4 py-[13px] transition-colors hover:bg-[#FBFAFD] ${
+        selected ? "bg-[#F6F5F9]" : ""
       }`}
     >
       {first && <span className="absolute top-2 bottom-2 left-0 w-[3px] rounded-full bg-primary" />}
@@ -96,31 +96,35 @@ export default function ProposalRow({
           {view.sourceLine ?? view.subline ?? view.reason}
         </div>
       </div>
-      <div className="flex shrink-0 items-center gap-2" onClick={(e) => e.stopPropagation()}>
+      {/* Fixed action column (Sujon, 2026-11-30): every row reserves the
+          same three slots — primary 84px / secondary 76px / kebab 28px —
+          so the Approve buttons are identical in size and line up in one
+          column no matter which secondary action a row carries. */}
+      <div className="grid shrink-0 grid-cols-[84px_76px_28px] items-center gap-2" onClick={(e) => e.stopPropagation()}>
         {canDecide && view.cta !== "review" && (
-          <button onClick={approve} disabled={busy} className="btn-primary px-3.5 py-[7px] text-[12.5px] disabled:opacity-60">
+          <button onClick={approve} disabled={busy} className="btn-primary w-full py-[7px] text-[12.5px] disabled:opacity-60">
             Approve
           </button>
         )}
         {view.cta === "approve-preview" && (
-          <button onClick={() => onSelect(view)} className="btn-outline px-4 py-[7px] text-[13px]">
+          <button onClick={() => onSelect(view)} className="btn-outline w-full py-[7px] text-[12.5px]">
             Preview
           </button>
         )}
         {canDecide && view.cta === "approve-ignore" && (
-          <button onClick={ignore} disabled={busy} className="btn-outline px-3.5 py-[7px] text-[12.5px] disabled:opacity-60">
+          <button onClick={ignore} disabled={busy} className="btn-outline w-full py-[7px] text-[12.5px] disabled:opacity-60">
             Ignore
           </button>
         )}
         {view.cta === "review" && (
-          <button onClick={() => onSelect(view)} className="btn-outline px-3.5 py-[7px] text-[12.5px] font-semibold text-primary">
+          <button onClick={() => onSelect(view)} className="btn-outline w-full py-[7px] text-[12.5px] font-semibold text-primary">
             Review
           </button>
         )}
         {menu ? (
           <button
             onClick={toggleMenu}
-            className="flex h-8 w-7 items-center justify-center rounded-lg text-faint hover:bg-canvas hover:text-ink2"
+            className="col-start-3 flex h-8 w-7 items-center justify-center rounded-lg text-faint hover:bg-canvas hover:text-ink2"
             aria-label="More options"
             aria-expanded={menuPos !== null}
           >
@@ -129,7 +133,7 @@ export default function ProposalRow({
         ) : (
           <button
             onClick={() => onSelect(view)}
-            className="flex h-8 w-7 items-center justify-center rounded-lg text-faint hover:bg-canvas hover:text-ink2"
+            className="col-start-3 flex h-8 w-7 items-center justify-center rounded-lg text-faint hover:bg-canvas hover:text-ink2"
             aria-label="More options"
           >
             <I n="dots" size={16} />
@@ -140,7 +144,7 @@ export default function ProposalRow({
         <>
           <span className="fixed inset-0 z-30 cursor-default" onClick={(e) => { e.stopPropagation(); setMenuPos(null); }} />
           <span
-            className="fixed z-40 block w-44 rounded-xl border border-line bg-white p-1 shadow-[0_16px_40px_-12px_rgba(23,23,40,0.3)]"
+            className="fixed z-40 block w-44 rounded-xl border border-line bg-white p-1 shadow-[0_16px_40px_-12px_rgba(22,16,50,0.3)]"
             style={{ top: menuPos.top, right: menuPos.right }}
             onClick={(e) => e.stopPropagation()}
           >

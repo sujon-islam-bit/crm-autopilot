@@ -3,6 +3,7 @@ import { connection } from "next/server";
 import { requireWorkspace } from "../../../lib/session";
 import { prisma } from "../../../lib/db";
 import { getDashboardData } from "../../../lib/data";
+import { parseWorkspaceSettings } from "../../../lib/settings";
 import { getMemberActivity, getRepDashboard, getStalledDeals, getStalledSpark } from "../../../lib/team";
 import { toProposalView } from "../../../lib/view";
 import { can, hasTeamScope, normalizeRole, ownsDeal } from "../../../lib/permissions";
@@ -23,6 +24,12 @@ async function DashboardInner() {
   const lastWord = base.split(" ").filter(Boolean).slice(-1)[0] ?? "there";
   const firstName = rawName ? lastWord : lastWord.charAt(0).toUpperCase() + lastWord.slice(1);
   const canConnect = can(role, "pages.connections");
+  // Profile timezone (Settings → Profile): drives the greeting's clock.
+  const selfRow = await prisma.user.findUnique({
+    where: { id: user.id },
+    select: { timezone: true },
+  });
+  const userTimezone = selfRow?.timezone ?? null;
 
   // ---- Sales Rep: a fully scoped home (own queue, own deals, own pulse) ----
   if (roleKey === "rep") {
@@ -75,6 +82,8 @@ async function DashboardInner() {
         canEditDraft={briefs.length > 0}
         repStats={repStats}
         repDeals={rep.ownDeals}
+        userTimezone={userTimezone}
+        currency={parseWorkspaceSettings(workspace.settings).currency}
       />
     );
   }
@@ -156,6 +165,8 @@ async function DashboardInner() {
         stalled={stalled}
         stalledSpark={stalledSpark}
         memberActivity={memberActivity}
+        userTimezone={userTimezone}
+        currency={parseWorkspaceSettings(workspace.settings).currency}
       />
     );
   }
@@ -177,6 +188,8 @@ async function DashboardInner() {
       decidableIds={decidableIds}
       canEditDraft={canEditDraft}
       teamPerformance={teamPerformance}
+      userTimezone={userTimezone}
+        currency={parseWorkspaceSettings(workspace.settings).currency}
     />
   );
 }

@@ -13,11 +13,13 @@ export default function TopBar({
   syncText,
   bellCount,
   userName,
+  userImage,
 }: {
   healthScore: number | null;
   syncText: string;
   bellCount: number;
   userName: string;
+  userImage?: string | null;
 }) {
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<Hit[]>([]);
@@ -33,17 +35,23 @@ export default function TopBar({
       setHits([]);
       return;
     }
+    // 250ms debounce; the AbortController cancels a stale in-flight
+    // request whenever the query changes, so old results never land.
+    const ctrl = new AbortController();
     const t = setTimeout(async () => {
       try {
-        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`);
+        const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, { signal: ctrl.signal });
         const data = (await res.json()) as { results: Hit[] };
         setHits(data.results ?? []);
         setOpen(true);
       } catch {
-        setHits([]);
+        if (!ctrl.signal.aborted) setHits([]);
       }
-    }, 180);
-    return () => clearTimeout(t);
+    }, 250);
+    return () => {
+      clearTimeout(t);
+      ctrl.abort();
+    };
   }, [q]);
 
   useEffect(() => {
@@ -58,7 +66,7 @@ export default function TopBar({
     <div className="flex items-center gap-4 px-7 pt-5">
       {!hideSearch && (
       <div ref={boxRef} className="relative w-[500px] max-w-[46vw]">
-        <div className="flex items-center gap-2.5 rounded-full border border-line bg-white py-2.5 pr-2.5 pl-4 shadow-[0_1px_2px_rgba(23,23,40,0.05)]">
+        <div className="flex items-center gap-2.5 rounded-full border border-line bg-white py-2.5 pr-2.5 pl-4 shadow-[0_1px_2px_rgba(22,16,50,0.05)]">
           <I n="search" size={16} className="shrink-0 text-faint" />
           <input
             value={q}
@@ -110,7 +118,7 @@ export default function TopBar({
           )}
         </span>
         <span className="flex items-center gap-1">
-          <Avatar name={userName} size={34} />
+          <Avatar name={userName} size={34} image={userImage} />
           <I n="chevD" size={14} className="text-faint" />
         </span>
       </div>

@@ -48,7 +48,7 @@ export function effectiveHealth(deal: {
 
 /** Chip classes per flag: cold = red, no reply = amber, promise = purple. */
 export function healthChipClass(flag: HealthFlag): string {
-  if (flag === "going_cold") return "bg-[#fdecec] text-red";
+  if (flag === "going_cold") return "bg-[#F7ECEA] text-red";
   if (flag === "no_reply") return "bg-amber-tint text-amber";
   return "bg-purple-tint text-purple";
 }

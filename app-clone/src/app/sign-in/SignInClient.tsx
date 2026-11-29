@@ -13,10 +13,12 @@ import AuthShell, {
 
 export default function SignInClient() {
   const router = useRouter();
-  const [mode, setMode] = useState<"password" | "otp-email" | "otp-code">("password");
+  const [mode, setMode] = useState<"password" | "otp-email" | "otp-code" | "twofactor">("password");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
+  const [tfCode, setTfCode] = useState("");
+  const [tfBackup, setTfBackup] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -25,11 +27,24 @@ export default function SignInClient() {
     router.refresh();
   };
 
+  /** After a first factor succeeds, the server may answer with a two-factor
+   *  challenge instead of a session (password sign-in via the plugin,
+   *  email-code sign-in via the gate in lib/auth.ts). */
+  const handleFirstFactor = (data: unknown) => {
+    if (data && typeof data === "object" && "twoFactorRedirect" in data && data.twoFactorRedirect) {
+      setTfCode("");
+      setTfBackup(false);
+      setMode("twofactor");
+      return true;
+    }
+    return false;
+  };
+
   const signInWithPassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error } = await authClient.signIn.email({ email: email.trim(), password });
+    const { data, error } = await authClient.signIn.email({ email: email.trim(), password });
     setBusy(false);
     if (error) {
       setError(
@@ -37,6 +52,7 @@ export default function SignInClient() {
       );
       return;
     }
+    if (handleFirstFactor(data)) return;
     goDashboard();
   };
 
@@ -60,10 +76,30 @@ export default function SignInClient() {
     e.preventDefault();
     setBusy(true);
     setError("");
-    const { error } = await authClient.signIn.emailOtp({ email: email.trim(), otp: code });
+    const { data, error } = await authClient.signIn.emailOtp({ email: email.trim(), otp: code });
     setBusy(false);
     if (error) {
       setError("That code did not match — check it and try again.");
+      return;
+    }
+    if (handleFirstFactor(data)) return;
+    goDashboard();
+  };
+
+  const verifyTwoFactor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError("");
+    const { error } = tfBackup
+      ? await authClient.twoFactor.verifyBackupCode({ code: tfCode.trim() })
+      : await authClient.twoFactor.verifyTotp({ code: tfCode.trim() });
+    setBusy(false);
+    if (error) {
+      setError(
+        tfBackup
+          ? "That backup code doesn't match — check it and try again."
+          : "That code doesn't match — check it and try again.",
+      );
       return;
     }
     goDashboard();
@@ -76,13 +112,19 @@ export default function SignInClient() {
 
   return (
     <AuthShell
-      title={mode === "otp-code" ? "Enter your code" : "Welcome back"}
+      title={
+        mode === "otp-code" ? "Enter your code" : mode === "twofactor" ? "Two-factor check" : "Welcome back"
+      }
       sub={
         mode === "password"
           ? "Sign in with your email and password."
           : mode === "otp-email"
             ? "We'll email you a 6-digit sign-in code."
-            : `Code sent to ${email}. Enter it below.`
+            : mode === "twofactor"
+              ? tfBackup
+                ? "Enter one of the backup codes you saved when you turned on two-factor."
+                : "Enter the 6-digit code from your authenticator app."
+              : `Code sent to ${email}. Enter it below.`
       }
       footer={
         <>
@@ -197,6 +239,41 @@ export default function SignInClient() {
             className="mt-3 w-full text-center text-[12.5px] font-semibold text-hs-mute hover:text-hs-ink"
           >
             Use a different email
+          </button>
+        </form>
+      )}
+
+      {mode === "twofactor" && (
+        <form onSubmit={verifyTwoFactor}>
+          <input
+            inputMode={tfBackup ? "text" : "numeric"}
+            required
+            value={tfCode}
+            onChange={(e) =>
+              setTfCode(tfBackup ? e.target.value : e.target.value.replace(/\D/g, "").slice(0, 6))
+            }
+            placeholder={tfBackup ? "Backup code" : "6-digit code"}
+            autoFocus
+            className={
+              tfBackup
+                ? `${authInputCls} text-center font-mono`
+                : "w-full rounded-[8px] border border-hs-line bg-white px-3.5 py-2.5 text-center text-[18px] font-bold tracking-[0.3em] text-hs-ink placeholder:text-hs-mute/60 focus:border-hs-brand focus:outline-none focus:ring-2 focus:ring-hs-tint"
+            }
+          />
+          {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+          <button disabled={busy || !tfCode.trim()} className={`${authPrimaryBtnCls} mt-4`}>
+            {busy ? "Checking…" : "Verify & sign in"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setTfBackup((v) => !v);
+              setTfCode("");
+              setError("");
+            }}
+            className="mt-3 w-full text-center text-[12.5px] font-semibold text-hs-mute hover:text-hs-ink"
+          >
+            {tfBackup ? "Use my authenticator app instead" : "Use a backup code instead"}
           </button>
         </form>
       )}

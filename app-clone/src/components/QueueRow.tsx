@@ -1,18 +1,21 @@
 "use client";
 
+import { useTransition } from "react";
+import { useRouter } from "next/navigation";
 import { I } from "./icons";
 import { timeAgo } from "../lib/constants";
 import { confidenceTone, type ProposalView, type IconKind } from "../lib/view";
+import { approveAction, rejectAction } from "../lib/actions";
 
 export const TILE_STYLES: Record<IconKind, string> = {
-  building: "bg-[#e8effe] text-primary",
-  building2: "bg-[#e8effe] text-primary",
+  building: "bg-[#F1F1F3] text-primary",
+  building2: "bg-[#F1F1F3] text-primary",
   userPlus: "bg-green-tint text-green",
   calendar: "bg-violet-tint text-violet",
-  mail: "bg-[#fdeeda] text-[#d97a06]",
+  mail: "bg-[#F1EFF6] text-[#5E5E6A]",
   shield: "bg-green-tint text-green",
   users: "bg-violet-tint text-violet",
-  mailOpen: "bg-[#e8effe] text-primary",
+  mailOpen: "bg-[#F1F1F3] text-primary",
 };
 
 export function BarsPill({ value }: { value: number | null }) {
@@ -43,12 +46,12 @@ export function MiniAvatar({ name, size = 28 }: { name: string; size?: number })
     .toUpperCase();
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white ring-2 ring-white"
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-[#18181B] ring-2 ring-white"
       style={{
         width: size,
         height: size,
         fontSize: size * 0.36,
-        background: "linear-gradient(135deg,#7aa5f8,#2b6bf0 55%,#7c5cf0)",
+        background: "#F1F1F3",
       }}
     >
       {initials}
@@ -75,7 +78,7 @@ export function RowCheckbox({
         onToggle();
       }}
       className={`flex h-5 w-5 shrink-0 items-center justify-center rounded-[5px] border transition-colors ${
-        checked ? "border-violet bg-violet text-white" : "border-[#cfd2e0] bg-white hover:border-violet"
+        checked ? "border-violet bg-violet text-white" : "border-[#DEDCE6] bg-white hover:border-violet"
       }`}
     >
       {checked && <I n="check" size={12} sw={3} />}
@@ -90,6 +93,7 @@ export default function QueueRow({
   onSelect,
   onToggleCheck,
   canSelect = true,
+  canDecide = true,
 }: {
   view: ProposalView;
   selected: boolean;
@@ -99,12 +103,37 @@ export default function QueueRow({
   /** False for roles with no bulk actions (Viewer): the select checkbox
    *  is not rendered — there is nothing they could do with a selection. */
   canSelect?: boolean;
+  /** False for roles without approval rights (Viewer): the per-row
+   *  Approve button is not rendered — the same gate the detail panel
+   *  uses (ApprovalPanel's canDecide). The server enforces it too. */
+  canDecide?: boolean;
 }) {
+  const router = useRouter();
+  const [busy, start] = useTransition();
+
+  // Direct per-row approve (Sujon, 2026-11-30): runs the exact same
+  // server action as the detail panel's Approve — same apply, batch /
+  // audit records and Undo behaviour, just without opening the panel.
+  const approve = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    start(async () => {
+      await approveAction(view.id);
+      router.refresh();
+    });
+  };
+  const reject = (e: React.MouseEvent) => {
+    e.stopPropagation();
+    start(async () => {
+      await rejectAction(view.id);
+      router.refresh();
+    });
+  };
+
   return (
     <div
       onClick={() => onSelect(view)}
       data-proposal-row={view.id}
-      className={`flex cursor-pointer items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-[#fafaff] ${
+      className={`flex cursor-pointer items-center gap-3.5 px-4 py-3.5 transition-colors hover:bg-[#FBFAFD] ${
         selected ? "bg-violet-soft hover:bg-violet-soft" : ""
       }`}
     >
@@ -136,6 +165,24 @@ export default function QueueRow({
             <MiniAvatar key={i} name={name} />
           ))}
         </span>
+      )}
+      {canDecide && view.status === "pending" && (
+        <button
+          onClick={approve}
+          disabled={busy}
+          className="btn-primary w-[84px] shrink-0 py-[7px] text-[12.5px] disabled:opacity-60"
+        >
+          Approve
+        </button>
+      )}
+      {canDecide && view.status === "pending" && (
+        <button
+          onClick={reject}
+          disabled={busy}
+          className="w-[76px] shrink-0 rounded-[10px] bg-[#F7ECEA] py-[7px] text-[12.5px] font-semibold text-red transition-colors hover:bg-[#F1E0DC] disabled:opacity-60"
+        >
+          Reject
+        </button>
       )}
       <span
         className="flex shrink-0 overflow-hidden rounded-[9px] border border-line bg-white"

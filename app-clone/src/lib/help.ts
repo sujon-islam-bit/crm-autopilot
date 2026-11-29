@@ -340,7 +340,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
     slug: "plans-and-billing",
     title: "Plans & billing",
     category: "Billing & Plans",
-    summary: "Vouchso is free while in beta. At launch it's a flat $19–29 per rep per month — no AI credits, no per-action charges.",
+    summary: "Vouchso is free while in beta. At launch it's one flat price per workspace — Starter $39, Team $99 or Scale $199 a month. No per-seat charges, no AI credits, no per-action charges.",
     minutes: 2,
     keywords: ["price", "pricing", "billing", "plan", "beta", "free", "cost", "upgrade", "invoice"],
     sections: [
@@ -348,7 +348,7 @@ export const HELP_ARTICLES: HelpArticle[] = [
         blocks: [
           bullets([
             "Today: your workspace is on the Beta plan, and beta is free. Settings → Billing shows the plan, your member count and your connection count.",
-            "At launch: a flat $19–29 per rep per month depending on the plan you pick. You pay for people, not for AI actions — no credits, no per-proposal charges, no onboarding fee.",
+            "At launch: one flat price per workspace — Starter $39 (up to 5 users), Team $99 (up to 15) or Scale $199 (up to 50) a month. You pay for the workspace, not per person — no credits, no per-proposal charges, no onboarding fee.",
             "The Upgrade button in Billing activates at launch; while in beta it stays disabled and there are no invoices.",
             "Billing is Owner-only — Admins, Managers, Reps and Viewers can't see or change it.",
           ]),

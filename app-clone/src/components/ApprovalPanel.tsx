@@ -151,14 +151,14 @@ export default function ApprovalPanel({
               <I n="check" size={11} sw={3} /> No conflicts
             </span>
           ) : (
-            <span className="inline-flex items-center gap-1 rounded-full bg-[#fdecec] px-2.5 py-[3px] text-[11.5px] font-bold text-red">
+            <span className="inline-flex items-center gap-1 rounded-full bg-[#F7ECEA] px-2.5 py-[3px] text-[11.5px] font-bold text-red">
               <I n="alert" size={11} sw={2.4} /> {view.conflicts.length} conflict{view.conflicts.length === 1 ? "" : "s"}
             </span>
           )}
         </div>
         <div className="flex flex-col gap-2">
           {view.conflicts.map((c, i) => (
-            <div key={`c${i}`} className="flex items-center gap-3 rounded-xl bg-[#fdecec]/70 px-3 py-2.5">
+            <div key={`c${i}`} className="flex items-center gap-3 rounded-xl bg-[#F7ECEA]/70 px-3 py-2.5">
               <span className="flex h-[30px] w-[30px] shrink-0 items-center justify-center rounded-lg bg-white text-red">
                 <I n="alert" size={15} />
               </span>
@@ -254,7 +254,7 @@ export default function ApprovalPanel({
             <button
               onClick={reject}
               disabled={busy}
-              className="flex items-center justify-center gap-1.5 rounded-[10px] bg-[#fdecec] px-4 py-2.5 text-[13.5px] font-semibold text-red transition-colors hover:bg-[#fbdbdb] disabled:opacity-60"
+              className="flex items-center justify-center gap-1.5 rounded-[10px] bg-[#F7ECEA] px-4 py-2.5 text-[13.5px] font-semibold text-red transition-colors hover:bg-[#F1E0DC] disabled:opacity-60"
             >
               <I n="x" size={14} sw={2.2} /> Reject
             </button>

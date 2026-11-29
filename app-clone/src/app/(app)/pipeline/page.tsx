@@ -2,6 +2,7 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireWorkspace } from "@/lib/session";
 import { getPipelineData, resolvePeriod } from "@/lib/pipeline";
+import { parseWorkspaceSettings } from "@/lib/settings";
 import PipelineClient from "./PipelineClient";
 
 export const metadata = { title: "Pipeline · Vouchso" };
@@ -26,6 +27,7 @@ async function Inner({
       rows={data.rows}
       owners={data.owners}
       hasConnection={data.hasConnection}
+      currency={parseWorkspaceSettings(workspace.settings).currency}
     />
   );
 }

@@ -51,6 +51,11 @@ type DashProps = {
   canEditDraft: boolean;
   /** standard = Owner/Admin/Viewer home; manager/rep get adapted layouts. */
   variant?: "standard" | "manager" | "rep";
+  /** The user's Profile timezone (IANA); when set, the greeting's
+   *  morning/afternoon/evening follows that zone instead of the viewer's. */
+  userTimezone?: string | null;
+  /** Workspace display currency (Settings → Workspace); symbol only. */
+  currency?: string;
   /** Owner/Admin only: the Team Performance card in the lower row. */
   teamPerformance?: MemberActivity[];
   /** Manager: stalled deals + per-member activity + stalled stat spark. */
@@ -67,7 +72,22 @@ export default function DashboardClient(props: DashProps) {
   const { firstName, connected, canConnect, views, stats, pulse, briefs, decidableIds, canEditDraft } = props;
   const variant = props.variant ?? "standard";
   const [selected, setSelected] = useState<ProposalView | null>(null);
-  const hour = new Date().getHours();
+  const hour = (() => {
+    if (props.userTimezone) {
+      try {
+        const s = new Intl.DateTimeFormat("en-US", {
+          hour: "numeric",
+          hour12: false,
+          timeZone: props.userTimezone,
+        }).format(new Date());
+        const h = parseInt(s, 10);
+        if (Number.isFinite(h)) return h % 24;
+      } catch {
+        /* fall through to viewer-local */
+      }
+    }
+    return new Date().getHours();
+  })();
   const greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
 
   const queueCard = (title: string, emptyText: string) => (
@@ -106,7 +126,7 @@ export default function DashboardClient(props: DashProps) {
       </div>
       <div className="mt-3 flex items-start gap-5">
         <div className="flex items-start gap-2.5">
-          <span className="text-[27px] leading-none font-extrabold tracking-tight">{moneyShort(now)}</span>
+          <span className="text-[27px] leading-none font-extrabold tracking-tight">{moneyShort(now, props.currency)}</span>
           <span className="leading-tight">
             {now > 0 ? (
               <>
@@ -128,7 +148,7 @@ export default function DashboardClient(props: DashProps) {
         </div>
       </div>
       <div className="mt-1">
-        <PulseChart points={pulse} nowLabel={moneyShort(now)} />
+        <PulseChart points={pulse} nowLabel={moneyShort(now, props.currency)} />
       </div>
     </div>
   );
@@ -400,7 +420,7 @@ function ManagerBody(
           icon="chart"
           tile="bg-green-bright text-white"
           label="Pipeline"
-          value={moneyShort(stats.pulseNow)}
+          value={moneyShort(stats.pulseNow, props.currency)}
           delta={<DeltaLine delta={stats.pulseDelta} pct />}
           spark={<Sparkline data={props.pulse.map((p) => p.thisWeek)} color="#22b573" />}
         />
@@ -476,7 +496,7 @@ function RepBody(
           icon="chart"
           tile="bg-green-bright text-white"
           label="My Pipeline"
-          value={moneyShort(rep.pipelineTotal)}
+          value={moneyShort(rep.pipelineTotal, props.currency)}
           delta={
             rep.pipelineTotal > 0 ? <DeltaLine delta={scoped.delta} pct /> : <span className="text-muted">No data yet</span>
           }
@@ -498,7 +518,7 @@ function RepBody(
           "My Review Queue",
           "Nothing needs your review yet — suggestions for your own deals will appear here.",
         )}
-        <MyDealsCard deals={props.repDeals ?? []} />
+        <MyDealsCard deals={props.repDeals ?? []} currency={props.currency} />
       </div>
 
       {/* My briefs + my pipeline pulse */}
@@ -588,7 +608,7 @@ function StalledCard({ stalled }: { stalled: StalledDeal[] }) {
 }
 
 /** Rep card: their own open deals, largest first. */
-function MyDealsCard({ deals }: { deals: RepDealRow[] }) {
+function MyDealsCard({ deals, currency }: { deals: RepDealRow[]; currency?: string }) {
   return (
     <div className="card overflow-hidden">
       <div className="flex items-center gap-2 px-5 pt-4 pb-1">
@@ -609,7 +629,7 @@ function MyDealsCard({ deals }: { deals: RepDealRow[] }) {
                 {d.closeDate ? ` · closes ${fmtDate(d.closeDate)}` : ""}
               </div>
             </div>
-            <span className="shrink-0 text-[13.5px] font-bold">{d.amount != null ? money(d.amount) : "—"}</span>
+            <span className="shrink-0 text-[13.5px] font-bold">{d.amount != null ? money(d.amount, currency) : "—"}</span>
           </Link>
         ))}
         {deals.length === 0 && (

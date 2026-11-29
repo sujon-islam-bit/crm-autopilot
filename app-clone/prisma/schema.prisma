@@ -14,13 +14,57 @@ model User {
   email         String       @unique
   emailVerified Boolean      @default(false)
   image         String?
+  phone         String?
+  timezone      String?
+  // Better Auth two-factor plugin: set once a TOTP enrolment is confirmed.
+  twoFactorEnabled Boolean   @default(false)
+  // Settings → Security: idle auto sign-out preference, in minutes.
+  // null = Never (no idle sign-out).
+  idleTimeoutMinutes Int?
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   sessions      Session[]
   accounts      Account[]
   memberships   Membership[]
+  twoFactors    TwoFactor[]
+  signInLogs    SignInLog[]
 
   @@map("user")
+}
+
+// Better Auth two-factor plugin table (TOTP secret + encrypted backup codes).
+model TwoFactor {
+  id                      String    @id
+  secret                  String
+  backupCodes             String
+  userId                  String    @unique
+  user                    User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  verified                Boolean   @default(true)
+  failedVerificationCount Int       @default(0)
+  lockedUntil             DateTime?
+  createdAt               DateTime  @default(now())
+  updatedAt               DateTime  @updatedAt
+
+  @@map("two_factor")
+}
+
+// Access Logs (Settings → Security): one row per completed sign-in.
+// A row is flagged isNewDevice when the device fingerprint (user agent)
+// was never seen for this user before; the alert flag records that a
+// new-device alert was handed to the mail sender.
+model SignInLog {
+  id              String   @id @default(cuid())
+  userId          String
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  ipAddress       String?
+  userAgent       String?
+  deviceKey       String
+  isNewDevice     Boolean  @default(false)
+  alertDispatched Boolean  @default(false)
+  createdAt       DateTime @default(now())
+
+  @@index([userId, createdAt])
+  @@map("sign_in_log")
 }
 
 model Session {

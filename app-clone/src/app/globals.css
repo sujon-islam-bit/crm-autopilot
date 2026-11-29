@@ -173,3 +173,239 @@ textarea:focus {
   border-color: var(--color-hs-brand) !important;
   box-shadow: 0 0 0 3px var(--color-hs-tint);
 }
+
+/* ==========================================================================
+   LIGHT INK — interior style TEST #2 (Claude design test #2, 2026-11-30)
+   Colours + motion + the spec's responsive rules, scoped to `.app-shell`
+   (the signed-in app layout root) by redefining the interior theme
+   variables inside the shell — Tailwind utilities and the shared
+   .card/.btn classes resolve var() per element, so marketing, auth and
+   invite surfaces keep their approved colours untouched.
+   Replaces the Graphite Mono test block (test #1, snapshotted under
+   hidden_files/style-tests/graphite-mono/).
+   REVERT: delete this block + restore interior component hexes from
+   hidden_files/style-tests/light-ink/ (see its RESTORE.md).
+   ========================================================================== */
+.app-shell {
+  --color-primary: #18181b;
+  --color-primary-dark: #2b2b33;
+  --color-primary-tint: #f1f1f3;
+  --color-ink: #16161a;
+  --color-ink2: #43434d;
+  --color-muted: #5e5e6a;
+  --color-faint: #6e6e7a;
+  --color-line: #e8e6ee;
+  --color-canvas: #f6f5f9;
+  --color-sidebar: #ffffff;
+  --color-sidebar-card: #f6f5f9;
+  --color-green: #16a34a;
+  --color-green-bright: #22b573;
+  --color-green-tint: #e2f6e9;
+  --color-amber: #b97f10;
+  --color-amber-bright: #f5a623;
+  --color-amber-tint: #fdf0d7;
+  --color-purple: #8b5cf6;
+  --color-purple-tint: #efe9fe;
+  --color-violet: #18181b;
+  --color-violet-dark: #2b2b33;
+  --color-violet-tint: #f1f1f3;
+  --color-violet-soft: #f1eff6;
+  /* Danger exception (carried from test #1): muted dark red lives ONLY on
+     true danger/error signals — reject/disconnect/delete, error banners. */
+  --color-red: #e5484d;
+
+  background: #f6f5f9;
+  color: #16161a;
+}
+
+/* Cards: Light Ink border + radius + the soft double shadow. */
+.app-shell .card {
+  border-color: #e8e6ee;
+  border-radius: 14px;
+  box-shadow:
+    0 1px 2px rgba(22, 16, 50, 0.05),
+    0 10px 28px rgba(22, 16, 50, 0.05);
+}
+
+/* Sidebar link colours, stated explicitly in-shell: the global unlayered
+   `a { color: var(--color-primary) }` rule would otherwise override the
+   layered text-* utilities on <a> elements and paint every sidebar link
+   ink — including the white labels on the ink AI button / active row. */
+.app-shell aside .sb-ai {
+  color: #ffffff;
+}
+.app-shell aside .sb-link {
+  color: #43434d;
+}
+.app-shell aside .sb-link:hover {
+  color: #16161a;
+}
+.app-shell aside .sb-link.sb-active,
+.app-shell aside .sb-link.sb-active:hover {
+  color: #ffffff;
+}
+
+/* Ghost/secondary buttons: white, input-border, near-ink text, canvas hover. */
+.app-shell .btn-outline {
+  border-color: #dedce6;
+  color: #2b2b33;
+}
+.app-shell .btn-outline:hover {
+  border-color: #dedce6;
+  background: #f6f5f9;
+}
+
+/* Primary buttons: brighten + lift 1px on hover (spec motion). */
+.app-shell .btn-primary:hover,
+.app-shell .btn-violet:hover {
+  background: #2b2b33;
+  transform: translateY(-1px);
+}
+
+/* Motion: 0.18s ease on the five safe properties for interactive elements.
+   Only transform + opacity are ever animated (60fps rule). */
+.app-shell :is(a, button, input, select, textarea, .card) {
+  transition:
+    background-color 0.18s ease,
+    box-shadow 0.18s ease,
+    transform 0.18s ease,
+    border-color 0.18s ease,
+    color 0.18s ease;
+}
+
+/* Stat cards (children of the 4-up stat grids) and deal-row cards lift 2px. */
+.app-shell .grid-cols-4 > .card:hover,
+.app-shell button.card:hover {
+  transform: translateY(-2px);
+}
+
+/* Page change: quick fade, max 150ms (page root remounts per navigation). */
+@keyframes lightink-page-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.app-shell main > * {
+  animation: lightink-page-fade 0.15s ease;
+}
+
+/* Focus: inputs get the 2px ink ring; keyboard focus on clickables gets a
+   2px solid #18181B outline offset by 2px. */
+.app-shell input:focus,
+.app-shell select:focus,
+.app-shell textarea:focus {
+  border-color: #18181b !important;
+  box-shadow: 0 0 0 2px #18181b;
+}
+.app-shell :is(a, button, [role="button"], [role="switch"], [role="checkbox"]):focus-visible {
+  outline: 2px solid #18181b;
+  outline-offset: 2px;
+}
+
+.app-shell ::selection {
+  background: #e3e1ea;
+}
+
+.app-shell *::-webkit-scrollbar-thumb {
+  background: #c9c8d3;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+/* Responsive (spec): grids 4 → 2 below 1200px, → 1 below 700px. */
+@media (max-width: 1200px) {
+  .app-shell .grid-cols-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 700px) {
+  .app-shell .grid-cols-4 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Responsive (spec): below 900px the sidebar becomes a white bottom
+   navigation bar; primary/ghost buttons go full width and ≥44px tall. */
+@media (max-width: 900px) {
+  .app-shell aside {
+    position: fixed;
+    inset: auto 0 0 0;
+    width: 100%;
+    height: 62px;
+    flex-direction: row;
+    align-items: center;
+    gap: 4px;
+    padding: 6px 8px;
+    border-right: none;
+    border-top: 1px solid #e8e6ee;
+    background: #ffffff;
+    z-index: 50;
+  }
+  /* Logo block, chat-history row, plan card + user row leave the bar. */
+  .app-shell aside > div:first-of-type {
+    display: none;
+  }
+  .app-shell aside > div:nth-of-type(3) {
+    display: none;
+  }
+  .app-shell aside > div:nth-of-type(2) > button {
+    display: none;
+  }
+  /* AI Assistant becomes a compact pill at the bar's left edge. */
+  .app-shell aside > a {
+    margin-top: 0;
+    padding: 8px 10px;
+    font-size: 12px;
+    box-shadow: none;
+    white-space: nowrap;
+  }
+  .app-shell aside > a kbd {
+    display: none;
+  }
+  /* Nav becomes one horizontally scrollable row. */
+  .app-shell aside > div:nth-of-type(2) {
+    overflow: visible;
+    min-height: 0;
+  }
+  .app-shell aside nav {
+    flex-direction: row;
+    align-items: center;
+    margin-top: 0;
+    gap: 2px;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .app-shell aside nav::-webkit-scrollbar {
+    display: none;
+  }
+  .app-shell aside nav > div {
+    display: none;
+  }
+  .app-shell aside nav a {
+    padding: 8px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+  }
+  /* Content column clears the fixed bar. */
+  .app-shell > div {
+    padding-bottom: 78px;
+  }
+  .app-shell :is(.btn-primary, .btn-outline, .btn-violet) {
+    width: 100%;
+    min-height: 44px;
+  }
+}
+
+/* Respect prefers-reduced-motion: animations off. */
+@media (prefers-reduced-motion: reduce) {
+  .app-shell *,
+  .app-shell *::before,
+  .app-shell *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

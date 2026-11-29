@@ -213,6 +213,11 @@ const P: Record<string, React.ReactNode> = {
       <path d="M12 3v12M6.5 10.5 12 16l5.5-5.5M4 21h16" />
     </>
   ),
+  upload: (
+    <>
+      <path d="M12 15V3M6.5 7.5 12 2l5.5 5.5M4 21h16" />
+    </>
+  ),
   bulb: (
     <>
       <path d="M9 18h6M10 21h4" />
@@ -324,13 +329,22 @@ export function I({
   );
 }
 
-export function LogoMark({ size = 34, dark = false }: { size?: number; dark?: boolean }) {
+export function LogoMark({
+  size = 34,
+  dark = false,
+  tile: tileOverride,
+}: {
+  size?: number;
+  dark?: boolean;
+  /** Graphite Mono test: the app sidebar passes #18181B for the tile. */
+  tile?: string;
+}) {
   // Final Vouchso brand mark (sample S3, Sujon's pick 2026-11-28):
   // near-black #17131F rounded tile + white orbit/arc glyph. On dark
   // surfaces pass `dark` for the reversed variant (white tile, ink glyph)
   // — identical geometry either way.
-  const tile = dark ? "#FFFFFF" : "#17131F";
-  const glyph = dark ? "#17131F" : "#FFFFFF";
+  const tile = tileOverride ?? (dark ? "#FFFFFF" : "#17131F");
+  const glyph = dark && !tileOverride ? "#17131F" : "#FFFFFF";
   return (
     <svg width={size} height={size} viewBox="0 0 200 200" aria-hidden>
       <rect x="20" y="20" width="160" height="160" rx="36" fill={tile} />
@@ -346,15 +360,15 @@ export function LogoMark({ size = 34, dark = false }: { size?: number; dark?: bo
 export function SlackIcon({ size = 34 }: { size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" aria-hidden>
-      <rect x="1" y="1" width="22" height="22" rx="5" fill="#f4f6fb" />
-      <path d="M9.5 6.5a1.75 1.75 0 1 0 1.75 1.75h-1.75V6.5Z" fill="#e01e5a" />
-      <path d="M6.5 9.5a1.75 1.75 0 1 0 1.75-1.75H6.5v1.75Z" fill="#e01e5a" />
-      <path d="M14.5 17.5a1.75 1.75 0 1 0-1.75-1.75h1.75v1.75Z" fill="#2eb67d" />
-      <path d="M17.5 14.5a1.75 1.75 0 1 0-1.75 1.75h1.75v-1.75Z" fill="#2eb67d" />
-      <path d="M17.5 9.5a1.75 1.75 0 1 0-1.75-1.75v1.75h1.75Z" fill="#ecb22e" />
-      <path d="M14.5 6.5a1.75 1.75 0 1 0 1.75 1.75V6.5h-1.75Z" fill="#ecb22e" />
-      <path d="M6.5 14.5a1.75 1.75 0 1 0 1.75 1.75v-1.75H6.5Z" fill="#36c5f0" />
-      <path d="M9.5 17.5a1.75 1.75 0 1 0-1.75-1.75h1.75v1.75Z" fill="#36c5f0" />
+      <rect x="1" y="1" width="22" height="22" rx="5" fill="#F1EFF6" />
+      <path d="M9.5 6.5a1.75 1.75 0 1 0 1.75 1.75h-1.75V6.5Z" fill="#16161A" />
+      <path d="M6.5 9.5a1.75 1.75 0 1 0 1.75-1.75H6.5v1.75Z" fill="#16161A" />
+      <path d="M14.5 17.5a1.75 1.75 0 1 0-1.75-1.75h1.75v1.75Z" fill="#5E5E6A" />
+      <path d="M17.5 14.5a1.75 1.75 0 1 0-1.75 1.75h1.75v-1.75Z" fill="#5E5E6A" />
+      <path d="M17.5 9.5a1.75 1.75 0 1 0-1.75-1.75v1.75h1.75Z" fill="#6E6E7A" />
+      <path d="M14.5 6.5a1.75 1.75 0 1 0 1.75 1.75V6.5h-1.75Z" fill="#6E6E7A" />
+      <path d="M6.5 14.5a1.75 1.75 0 1 0 1.75 1.75v-1.75H6.5Z" fill="#43434D" />
+      <path d="M9.5 17.5a1.75 1.75 0 1 0-1.75-1.75h1.75v1.75Z" fill="#43434D" />
     </svg>
   );
 }

@@ -57,7 +57,7 @@ function Toggle({
       disabled={disabled}
       onClick={() => onChange(!on)}
       className={`relative h-[24px] w-[44px] shrink-0 rounded-full transition-colors ${
-        on ? "bg-violet" : "bg-line"
+        on ? "bg-violet" : "bg-[#C9C8D3]"
       } ${disabled ? "cursor-not-allowed opacity-50" : ""}`}
     >
       <span
@@ -142,8 +142,8 @@ function TrendChart({ points }: { points: { label: string; score: number }[] }) 
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Data quality trend">
       {ticks.map((t) => (
         <g key={t}>
-          <line x1={PADL} x2={W - PADR} y1={y(t)} y2={y(t)} stroke="#e7e7ef" strokeWidth="1" />
-          <text x={PADL - 8} y={y(t) + 4} textAnchor="end" fontSize="10.5" fill="#9a9db0">
+          <line x1={PADL} x2={W - PADR} y1={y(t)} y2={y(t)} stroke="#E8E6EE" strokeWidth="1" />
+          <text x={PADL - 8} y={y(t) + 4} textAnchor="end" fontSize="10.5" fill="#6E6E7A">
             {t}
           </text>
         </g>
@@ -164,13 +164,13 @@ function TrendChart({ points }: { points: { label: string; score: number }[] }) 
           {last.score}
         </text>
       </g>
-      <text x={x(0)} y={H - 6} fontSize="10.5" fill="#9a9db0">
+      <text x={x(0)} y={H - 6} fontSize="10.5" fill="#6E6E7A">
         {points[0].label}
       </text>
-      <text x={x(Math.floor(points.length / 2))} y={H - 6} textAnchor="middle" fontSize="10.5" fill="#9a9db0">
+      <text x={x(Math.floor(points.length / 2))} y={H - 6} textAnchor="middle" fontSize="10.5" fill="#6E6E7A">
         {mid.label}
       </text>
-      <text x={x(points.length - 1)} y={H - 6} textAnchor="end" fontSize="10.5" fill="#9a9db0">
+      <text x={x(points.length - 1)} y={H - 6} textAnchor="end" fontSize="10.5" fill="#6E6E7A">
         {last.label}
       </text>
     </svg>

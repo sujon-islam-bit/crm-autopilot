@@ -33,7 +33,7 @@ function Toggle({
       aria-checked={on}
       aria-label={label}
       onClick={() => onChange(!on)}
-      className={`relative h-[24px] w-[44px] shrink-0 rounded-full transition-colors ${on ? "bg-violet" : "bg-line"}`}
+      className={`relative h-[24px] w-[44px] shrink-0 rounded-full transition-colors ${on ? "bg-violet" : "bg-[#C9C8D3]"}`}
     >
       <span
         className={`absolute top-[3px] h-[18px] w-[18px] rounded-full bg-white shadow transition-all ${on ? "left-[23px]" : "left-[3px]"}`}
@@ -63,14 +63,14 @@ function HealthRing({ pct, empty }: { pct: number; empty: boolean }) {
   return (
     <div className="relative h-[104px] w-[104px] shrink-0">
       <svg width={104} height={104} viewBox="0 0 104 104" aria-hidden>
-        <circle cx={52} cy={52} r={r} fill="none" stroke={empty ? "#e7e7ef" : "#e2f6e9"} strokeWidth={11} />
+        <circle cx={52} cy={52} r={r} fill="none" stroke={empty ? "#E8E6EE" : "#F1EFF6"} strokeWidth={11} />
         {!empty && (
           <circle
             cx={52}
             cy={52}
             r={r}
             fill="none"
-            stroke="#22b573"
+            stroke="#5E5E6A"
             strokeWidth={11}
             strokeLinecap="round"
             strokeDasharray={c}
@@ -238,8 +238,8 @@ function ManagePanel({
 
   return (
     <div className="fixed inset-0 z-50">
-      <span className="absolute inset-0 bg-[#17142b]/45" onClick={onClose} />
-      <aside className="absolute top-0 right-0 bottom-0 flex w-[400px] max-w-[94vw] flex-col gap-5 overflow-y-auto bg-white p-5 shadow-[0_24px_64px_-12px_rgba(23,23,40,0.35)]">
+      <span className="absolute inset-0 bg-[#16161A]/45" onClick={onClose} />
+      <aside className="absolute top-0 right-0 bottom-0 flex w-[400px] max-w-[94vw] flex-col gap-5 overflow-y-auto bg-white p-5 shadow-[0_24px_64px_-12px_rgba(22,16,50,0.35)]">
         <div className="flex items-start gap-3">
           <AppTile app={app} size={44} />
           <div className="min-w-0 flex-1">
@@ -318,12 +318,12 @@ function ManagePanel({
             <button
               onClick={() => setConfirmDc(true)}
               disabled={busy}
-              className="w-full rounded-[10px] border border-[#f3c2c4] px-4 py-2.5 text-[13.5px] font-semibold text-red transition-colors hover:bg-[#fdecec] disabled:opacity-60"
+              className="w-full rounded-[10px] border border-[#D8B4AE] px-4 py-2.5 text-[13.5px] font-semibold text-red transition-colors hover:bg-[#F7ECEA] disabled:opacity-60"
             >
               Disconnect
             </button>
           ) : (
-            <div className="rounded-[12px] bg-[#fdecec] px-4 py-3">
+            <div className="rounded-[12px] bg-[#F7ECEA] px-4 py-3">
               <p className="text-[12.5px] leading-relaxed font-medium text-ink2">
                 Disconnect {app.name}? Vouchso will stop syncing it. You can reconnect later.
               </p>
@@ -355,7 +355,7 @@ function SetupPanel({ app, onClose }: { app: CatalogApp; onClose: () => void }) 
   const [values, setValues] = useState<Record<string, boolean>>(() => defaultPermissions(app));
   const [freq, setFreq] = useState<string>("Hourly");
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142b]/45 p-4" onClick={onClose}>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16161A]/45 p-4" onClick={onClose}>
       <div
         className="card max-h-[92vh] w-[580px] max-w-full overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
@@ -509,7 +509,7 @@ export default function ConnectionsClient({
             </p>
           </div>
           <span className="ml-auto">
-            <MiniSpark values={data.connSpark} color="#22b573" />
+            <MiniSpark values={data.connSpark} color="#5E5E6A" />
           </span>
         </div>
 
@@ -737,7 +737,7 @@ export default function ConnectionsClient({
       </div>
 
       {/* banner */}
-      <div className="mt-6 flex items-center gap-4 rounded-[18px] border border-violet-tint bg-gradient-to-r from-violet-tint via-[#f3efff] to-[#ece5ff] px-6 py-5">
+      <div className="mt-6 flex items-center gap-4 rounded-[18px] border border-violet-tint bg-gradient-to-r from-violet-tint via-[#F1EFF6] to-[#F1F1F3] px-6 py-5">
         <I n="sparkle" size={22} className="shrink-0 text-violet" fill />
         <div className="min-w-0 flex-1">
           <h3 className="text-[16px] font-extrabold">Power your CRM with more integrations</h3>
@@ -755,7 +755,7 @@ export default function ConnectionsClient({
 
       {/* picker */}
       {pickerOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#17142b]/45 p-4" onClick={() => setPickerOpen(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#16161A]/45 p-4" onClick={() => setPickerOpen(false)}>
           <div className="card max-h-[92vh] w-[620px] max-w-full overflow-y-auto p-6" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start gap-3">
               <div className="flex-1">

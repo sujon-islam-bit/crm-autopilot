@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "./db";
-import { fmtDate, timeAgo, daysSilent, moneyShort } from "./constants";
+import { fmtDate, timeAgo, daysSilent, money, moneyShort } from "./constants";
+import { parseWorkspaceSettings } from "./settings";
 import { effectiveHealth } from "./health";
 import { computeCloseLikelihood, STAGE_ORDER, type DealInsightResult } from "./insight";
 import { getPipelineData, resolvePeriod, type KpiDelta } from "./pipeline";
@@ -136,6 +137,8 @@ function pctDelta(cur: number, base: number): KpiDelta {
 
 export async function getDealsData(workspaceId: string, scopeOwnerName?: string) {
   const now = new Date();
+  const wsRow = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { settings: true } });
+  const currency = parseWorkspaceSettings(wsRow?.settings).currency;
   let [pipeline, deals, contacts, accountsTable, proposals, signatures, audits, connections] =
     await Promise.all([
       getPipelineData(workspaceId, resolvePeriod({ period: "30" })),
@@ -269,7 +272,7 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
     const dealsCard = byKey.get("deals");
     if (dealsCard) Object.assign(dealsCard, { value: String(deals.length), delta: null, spark: [] });
     const valueCard = byKey.get("value");
-    if (valueCard) Object.assign(valueCard, { value: moneyShort(openSum), delta: null, spark: [] });
+    if (valueCard) Object.assign(valueCard, { value: moneyShort(openSum, currency), delta: null, spark: [] });
     const wonCard = byKey.get("won");
     if (wonCard)
       Object.assign(wonCard, {
@@ -508,7 +511,7 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
         type: "deal",
         id: d.id,
         name: d.name,
-        detail: `${d.stage}${d.amount != null ? ` · $${Math.round(d.amount).toLocaleString("en-US")}` : ""}`,
+        detail: `${d.stage}${d.amount != null ? ` · ${money(d.amount, currency)}` : ""}`,
         when: timeAgo(new Date(ts)),
         ts,
       });
@@ -543,6 +546,7 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
 
   const owners = [...new Set(deals.map((d) => d.ownerName).filter((o): o is string => Boolean(o)))].sort();
   return {
+    currency,
     stats,
     dealRows,
     accountRows,

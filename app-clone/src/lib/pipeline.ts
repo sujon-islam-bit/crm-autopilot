@@ -1,6 +1,7 @@
 import "server-only";
 import { prisma } from "./db";
 import { STAGES, fmtDate, moneyShort, timeAgo } from "./constants";
+import { parseWorkspaceSettings } from "./settings";
 import { effectiveHealth } from "./health";
 import type { DealInsight, DealView } from "./view";
 
@@ -98,6 +99,8 @@ function pctDelta(cur: number, base: number): KpiDelta {
 
 export async function getPipelineData(workspaceId: string, period: PeriodSpec) {
   const now = new Date();
+  const wsRow = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { settings: true } });
+  const cur = parseWorkspaceSettings(wsRow?.settings).currency;
   const [deals, contacts, proposals, signatures, connectionCount] = await Promise.all([
     prisma.crmDeal.findMany({ where: { workspaceId }, orderBy: { amount: "desc" } }),
     prisma.crmContact.findMany({ where: { workspaceId }, orderBy: { name: "asc" } }),
@@ -222,7 +225,7 @@ export async function getPipelineData(workspaceId: string, period: PeriodSpec) {
       icon: "dollar",
       tile: "bg-primary-tint text-primary",
       color: "#2b6bf0",
-      value: moneyShort(openNow),
+      value: moneyShort(openNow, cur),
       delta: pctDelta(openNow, startSnap.openValue),
       spark: snaps.map((s, i) => (i === snaps.length - 1 ? openNow : s.openValue)),
     },
@@ -393,7 +396,7 @@ export async function getPipelineData(workspaceId: string, period: PeriodSpec) {
       : {
           kind: "growth",
           headline: `Pipeline is ${valueDelta >= 0 ? "up" : "down"} ${Math.abs(valuePct)}%`,
-          text: `Your total pipeline value ${valueDelta >= 0 ? "increased" : "decreased"} by ${moneyShort(Math.abs(valueDelta))} compared to the previous ${period.days} days.`,
+          text: `Your total pipeline value ${valueDelta >= 0 ? "increased" : "decreased"} by ${moneyShort(Math.abs(valueDelta), cur)} compared to the previous ${period.days} days.`,
         };
   let stageInsight: Insight = {
     kind: "stage",
@@ -416,7 +419,7 @@ export async function getPipelineData(workspaceId: string, period: PeriodSpec) {
       text:
         bestRow.previous > 0
           ? `Value in this stage grew ${Math.round((bestGain / bestRow.previous) * 100)}% compared to the start of the period.`
-          : `This stage held $0 at the start of the period and now holds ${moneyShort(bestRow.current)}.`,
+          : `This stage held ${moneyShort(0, cur)} at the start of the period and now holds ${moneyShort(bestRow.current, cur)}.`,
     };
   }
   const riskInsight: Insight =

@@ -1,11 +1,22 @@
 import "server-only";
 import { prisma } from "./db";
 import { normalizeRole, ROLE_LABELS, type RoleKey } from "./permissions";
+import { COMPANY_SIZES, INDUSTRIES, isCurrencyCode, type CurrencyCode } from "./constants";
 
 /** Workspace-scoped settings (Workspace.settings JSON). */
 export type WorkspaceSettings = {
   companyName: string;
   location: string;
+  /** Company profile (Settings → Workspace): public website URL. */
+  website: string;
+  /** Company profile: one of INDUSTRIES, "" = not set. */
+  industry: string;
+  /** Company profile: one of COMPANY_SIZES, "" = not set. */
+  companySize: string;
+  /** Display currency for money figures (symbol only — no conversion). */
+  currency: CurrencyCode;
+  /** Workspace logo: resized data URL (same pattern as the profile photo), null = monogram tile. */
+  logo: string | null;
   /** AI Preferences: proposals below this confidence get a marker in Approvals. */
   confidenceThreshold: number;
   /** AI Preferences: per-user daily cap on AI Assistant chat messages. */
@@ -13,17 +24,29 @@ export type WorkspaceSettings = {
   analysisFocus: "balanced" | "deals" | "quality" | "enrichment" | "followups";
   /** Security: how long activity history is kept, in months. */
   dataRetentionMonths: number;
+  /** Billing: the plan the workspace picked for launch (null = not picked).
+   *  A selection only — billing starts at launch, nothing is charged. */
+  selectedPlan: "starter" | "team" | "scale" | "enterprise" | null;
+  /** Billing: where invoices will be sent when billing starts at launch. */
+  billingEmail: string;
 };
 
 export const WORKSPACE_SETTINGS_DEFAULTS: WorkspaceSettings = {
   companyName: "",
   location: "",
+  website: "",
+  industry: "",
+  companySize: "",
+  currency: "USD",
+  logo: null,
   // 50%: the demo's pending proposals run 73–96, so the standing state shows
   // no "Below threshold" markers until someone deliberately raises this.
   confidenceThreshold: 50,
   assistantDailyLimit: 30,
   analysisFocus: "balanced",
   dataRetentionMonths: 12,
+  selectedPlan: null,
+  billingEmail: "",
 };
 
 export function parseWorkspaceSettings(raw: unknown): WorkspaceSettings {
@@ -32,6 +55,24 @@ export function parseWorkspaceSettings(raw: unknown): WorkspaceSettings {
   return {
     companyName: typeof o.companyName === "string" ? o.companyName : "",
     location: typeof o.location === "string" ? o.location : "",
+    website: typeof o.website === "string" ? o.website : "",
+    industry:
+      typeof o.industry === "string" && (INDUSTRIES as readonly string[]).includes(o.industry)
+        ? o.industry
+        : "",
+    companySize:
+      typeof o.companySize === "string" && (COMPANY_SIZES as readonly string[]).includes(o.companySize)
+        ? o.companySize
+        : "",
+    currency: isCurrencyCode(o.currency) ? o.currency : "USD",
+    logo:
+      typeof o.logo === "string" &&
+      (o.logo.startsWith("data:image/jpeg;base64,") ||
+        o.logo.startsWith("data:image/png;base64,") ||
+        o.logo.startsWith("data:image/webp;base64,")) &&
+      o.logo.length <= 500_000
+        ? o.logo
+        : null,
     confidenceThreshold:
       typeof o.confidenceThreshold === "number" && [50, 60, 70, 80, 90].includes(o.confidenceThreshold)
         ? o.confidenceThreshold
@@ -50,6 +91,12 @@ export function parseWorkspaceSettings(raw: unknown): WorkspaceSettings {
       typeof o.dataRetentionMonths === "number" && [6, 12, 24].includes(o.dataRetentionMonths)
         ? o.dataRetentionMonths
         : 12,
+    selectedPlan:
+      typeof o.selectedPlan === "string" &&
+      ["starter", "team", "scale", "enterprise"].includes(o.selectedPlan)
+        ? (o.selectedPlan as WorkspaceSettings["selectedPlan"])
+        : null,
+    billingEmail: typeof o.billingEmail === "string" ? o.billingEmail : "",
   };
 }
 
@@ -92,6 +139,19 @@ export type MemberView = {
   roleLabel: string;
   joinedAt: string;
   isSelf: boolean;
+  /** Most recent session activity for this member (ISO), null = no sign-in recorded. */
+  lastActiveAt: string | null;
+  /** True once the member has confirmed a two-factor enrolment. */
+  twoFactorEnabled: boolean;
+};
+
+export type AccessLogView = {
+  id: string;
+  createdAt: string;
+  ipAddress: string | null;
+  userAgent: string | null;
+  isNewDevice: boolean;
+  alertDispatched: boolean;
 };
 
 export type InviteView = {
@@ -112,8 +172,23 @@ export type SessionView = {
   current: boolean;
 };
 
+export type ProfileView = {
+  image: string | null;
+  phone: string;
+  /** IANA timezone the user picked in Profile; "" = none picked yet. */
+  timezone: string;
+  /** The member's self-described job (Membership.jobRole); "" = not set. */
+  jobRole: string;
+  /** True when the account has a credential password (vs email-code only). */
+  hasPassword: boolean;
+  /** True once a two-factor enrolment has been confirmed with a code. */
+  twoFactorEnabled: boolean;
+  /** Idle auto sign-out preference in minutes; null = Never. */
+  idleTimeoutMinutes: number | null;
+};
+
 export async function getSettingsData(workspaceId: string, userId: string, currentSessionId: string | null) {
-  const [workspace, memberships, invites, selfMembership, sessions, connectionCount, slackConnected] =
+  const [workspace, memberships, invites, selfMembership, sessions, connectionCount, slackConnected, selfUser, credential] =
     await Promise.all([
       prisma.workspace.findUnique({ where: { id: workspaceId } }),
       prisma.membership.findMany({
@@ -132,14 +207,34 @@ export async function getSettingsData(workspaceId: string, userId: string, curre
       }),
       prisma.connection.count({ where: { workspaceId } }),
       prisma.connection.findFirst({ where: { workspaceId, provider: "slack" }, select: { id: true } }),
+      prisma.user.findUnique({ where: { id: userId } }),
+      prisma.account.findFirst({
+        where: { userId, providerId: "credential" },
+        select: { password: true },
+      }),
     ]);
   if (!workspace) throw new Error("workspace not found");
 
   const settings = parseWorkspaceSettings(workspace.settings);
   const notifications = parseNotificationPrefs(selfMembership?.settings);
 
+  // Last activity per member: the newest session row (Better Auth touches
+  // updatedAt as a session is used). No session row at all → never signed in.
+  const memberSessions = memberships.length
+    ? await prisma.session.findMany({
+        where: { userId: { in: memberships.map((m) => m.userId) } },
+        select: { userId: true, updatedAt: true },
+      })
+    : [];
+  const lastActiveByUser = new Map<string, number>();
+  for (const s of memberSessions) {
+    const t = s.updatedAt.getTime();
+    if (t > (lastActiveByUser.get(s.userId) ?? 0)) lastActiveByUser.set(s.userId, t);
+  }
+
   const members: MemberView[] = memberships.map((m) => {
     const role = normalizeRole(m.role);
+    const lastActive = lastActiveByUser.get(m.userId);
     return {
       membershipId: m.id,
       userId: m.userId,
@@ -149,6 +244,8 @@ export async function getSettingsData(workspaceId: string, userId: string, curre
       roleLabel: m.roleLabel ?? ROLE_LABELS[role],
       joinedAt: m.createdAt.toISOString(),
       isSelf: m.userId === userId,
+      lastActiveAt: lastActive ? new Date(lastActive).toISOString() : null,
+      twoFactorEnabled: Boolean(m.user.twoFactorEnabled),
     };
   });
 
@@ -184,7 +281,33 @@ export async function getSettingsData(workspaceId: string, userId: string, curre
   ]);
   const syncOps = new Set(appliedRows.map((r) => r.batchId)).size;
 
+  const profile: ProfileView = {
+    image: selfUser?.image ?? null,
+    phone: selfUser?.phone ?? "",
+    timezone: selfUser?.timezone ?? "",
+    jobRole: selfMembership?.jobRole ?? "",
+    hasPassword: Boolean(credential?.password),
+    twoFactorEnabled: Boolean(selfUser?.twoFactorEnabled),
+    idleTimeoutMinutes: selfUser?.idleTimeoutMinutes ?? null,
+  };
+
+  // Access Logs (Security): this user's recent completed sign-ins.
+  const signInRows = await prisma.signInLog.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take: 20,
+  });
+  const accessLogs: AccessLogView[] = signInRows.map((r) => ({
+    id: r.id,
+    createdAt: r.createdAt.toISOString(),
+    ipAddress: r.ipAddress,
+    userAgent: r.userAgent,
+    isNewDevice: r.isNewDevice,
+    alertDispatched: r.alertDispatched,
+  }));
+
   return {
+    profile,
     workspace: {
       id: workspace.id,
       name: workspace.name,
@@ -195,9 +318,16 @@ export async function getSettingsData(workspaceId: string, userId: string, curre
     invites: inviteViews,
     notifications,
     sessions: sessionViews,
+    accessLogs,
     connectionCount,
     slackConnected: Boolean(slackConnected),
-    billing: { syncOps, analysesCount },
+    billing: {
+      syncOps,
+      analysesCount,
+      memberCount: members.length,
+      pendingInvites: inviteViews.length,
+      seatsUsed: members.length + inviteViews.length,
+    },
     selfRole: normalizeRole(selfMembership?.role),
   };
 }

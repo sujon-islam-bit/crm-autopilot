@@ -17,21 +17,41 @@ const NAV: { href: string; label: string; icon: string; badge?: boolean }[] = [
   { href: "/help", label: "Help", icon: "help" },
 ];
 
-export function Avatar({ name, size = 34 }: { name: string; size?: number }) {
+export function Avatar({
+  name,
+  size = 34,
+  image,
+}: {
+  name: string;
+  size?: number;
+  /** Profile photo (Settings → Profile); when set it replaces the monogram. */
+  image?: string | null;
+}) {
   const initials = name
     .split(" ")
     .map((w) => w[0])
     .slice(0, 2)
     .join("")
     .toUpperCase();
+  if (image) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={image}
+        alt={name}
+        className="shrink-0 rounded-full object-cover"
+        style={{ width: size, height: size }}
+      />
+    );
+  }
   return (
     <span
-      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-white"
+      className="inline-flex shrink-0 items-center justify-center rounded-full font-semibold text-[#18181B]"
       style={{
         width: size,
         height: size,
         fontSize: size * 0.38,
-        background: "linear-gradient(135deg,#7aa5f8,#2b6bf0 55%,#7c5cf0)",
+        background: "#F1F1F3",
       }}
     >
       {initials}
@@ -45,11 +65,13 @@ export default function Sidebar({
   pendingCount,
   userName,
   userRole,
+  userImage,
   hiddenHrefs = [],
 }: {
   pendingCount: number;
   userName: string;
   userRole: string;
+  userImage?: string | null;
   /** Pages this role cannot see at all (page-visibility rules) — their
    *  links are not rendered. The pages also redirect server-side. */
   hiddenHrefs?: string[];
@@ -80,18 +102,18 @@ export default function Sidebar({
   return (
     <aside className="flex h-screen w-[204px] shrink-0 flex-col border-r border-line bg-sidebar px-3.5 py-5">
       <div className="flex items-center gap-2.5 px-1.5">
-        <LogoMark size={32} />
+        <LogoMark size={32} tile="#18181B" />
         <div className="leading-tight">
-          <div className="text-[16px] font-bold tracking-tight">Vouchso</div>
-          <div className="text-[11px] text-muted">CRM Autopilot</div>
+          <div className="text-[16px] font-bold tracking-tight text-ink">Vouchso</div>
+          <div className="text-[11px] text-[#6E6E7A]">CRM Autopilot</div>
         </div>
       </div>
 
       {/* AI Assistant — visible to every role; a page, not a nav row. */}
       <Link
         href="/assistant"
-        className={`mt-6 flex items-center gap-2.5 rounded-[10px] px-2.5 py-[9px] text-[13.5px] font-semibold text-white shadow-[0_4px_14px_rgba(210,59,114,0.25)] transition-colors ${
-          path === "/assistant" ? "bg-[#bc3163]" : "bg-[#d23b72] hover:bg-[#bc3163]"
+        className={`sb-ai mt-6 flex items-center gap-2.5 rounded-[10px] px-2.5 py-[9px] text-[13.5px] font-semibold text-white shadow-[0_6px_18px_rgba(24,24,27,0.45)] transition-colors ${
+          path === "/assistant" ? "bg-[#16161A] shadow-[inset_0_0_0_1px_rgba(255,255,255,0.25)]" : "bg-[#18181B] hover:bg-[#2B2B33]"
         }`}
       >
         <I n="sparkle" size={16} />
@@ -108,7 +130,7 @@ export default function Sidebar({
         {onAssistant && (
           <button
             onClick={() => window.dispatchEvent(new CustomEvent("assistant:open-history"))}
-            className="mt-2 flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-left text-[13.5px] font-medium text-ink2 transition-colors hover:bg-white/70 hover:text-ink"
+            className="mt-2 flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-left text-[13.5px] font-medium text-[#43434D] transition-colors hover:bg-[rgba(22,16,50,0.05)] hover:text-[#16161A]"
           >
             <I n="clock" size={17} />
             <span className="flex-1">Chat history</span>
@@ -119,7 +141,7 @@ export default function Sidebar({
           {top.map((item) => (
             <NavRow key={item.href} item={item} active={path === item.href} pendingCount={pendingCount} />
           ))}
-          <div className="my-3.5 border-t border-line/70" />
+          <div className="my-3.5 border-t border-line" />
           {bottom.map((item) => (
             <NavRow key={item.href} item={item} active={path === item.href} pendingCount={pendingCount} />
           ))}
@@ -128,24 +150,24 @@ export default function Sidebar({
 
       <div className="mt-auto">
         <div className="rounded-2xl bg-sidebar-card p-4">
-          <p className="text-[12.5px] leading-snug text-ink2">
+          <p className="text-[12.5px] leading-snug text-[#16161A]">
             AI is working for you
             <br />— not the other way.
           </p>
           <Link
             href="/help"
-            className="mt-3 inline-flex items-center gap-1.5 rounded-full bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-primary shadow-sm"
+            className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-line bg-white px-3.5 py-1.5 text-[12.5px] font-semibold text-primary shadow-sm"
           >
             Ask a Question <I n="arrowR" size={13} sw={2.2} />
           </Link>
         </div>
         <div className="mt-4 flex items-center gap-2.5 px-1.5">
-          <Avatar name={userName} size={34} />
+          <Avatar name={userName} size={34} image={userImage} />
           <div className="min-w-0 flex-1 leading-tight">
-            <div className="truncate text-[13.5px] font-semibold">{userName}</div>
-            <div className="text-[11.5px] text-muted">{userRole}</div>
+            <div className="truncate text-[13.5px] font-semibold text-[#16161A]">{userName}</div>
+            <div className="text-[11.5px] text-[#6E6E7A]">{userRole}</div>
           </div>
-          <I n="chevD" size={15} className="text-faint" />
+          <I n="chevD" size={15} className="text-[#6E6E7A]" />
         </div>
       </div>
     </aside>
@@ -164,16 +186,20 @@ function NavRow({
   return (
     <Link
       href={item.href}
-      className={`flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] transition-colors ${
+      className={`sb-link ${active ? "sb-active" : ""} flex items-center gap-2.5 rounded-[10px] px-2.5 py-[7px] text-[13.5px] transition-colors ${
         active
-          ? "bg-primary-tint font-semibold text-primary"
-          : "font-medium text-ink2 hover:bg-white/70 hover:text-ink"
+          ? "bg-[#18181B] font-semibold text-white shadow-[0_6px_18px_rgba(24,24,27,0.45)]"
+          : "font-medium text-[#43434D] hover:bg-[rgba(22,16,50,0.05)] hover:text-[#16161A]"
       }`}
     >
       <I n={item.icon as never} size={17} sw={active ? 2.1 : 1.9} />
       <span className="flex-1">{item.label}</span>
       {item.badge && pendingCount > 0 && (
-        <span className="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full bg-red px-1 text-[10.5px] font-bold text-white">
+        <span
+          className={`inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-[10.5px] font-bold ${
+            active ? "bg-white text-[#16161A]" : "bg-[#16161A] text-white"
+          }`}
+        >
           {pendingCount}
         </span>
       )}

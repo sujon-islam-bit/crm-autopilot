@@ -70,8 +70,8 @@ export function PulseChart({
     <svg viewBox={`0 0 ${W} ${H}`} className="w-full" aria-hidden>
       {[0.5, 1.0, 1.5].map((m) => (
         <g key={m}>
-          <line x1={PADL} x2={W - PADR} y1={y(m * 1_000_000)} y2={y(m * 1_000_000)} stroke="#eceaf2" strokeWidth={1} />
-          <text x={PADL - 7} y={y(m * 1_000_000) + 3.5} textAnchor="end" fontSize={10} fill="#9a9db0">
+          <line x1={PADL} x2={W - PADR} y1={y(m * 1_000_000)} y2={y(m * 1_000_000)} stroke="#EFEDF4" strokeWidth={1} />
+          <text x={PADL - 7} y={y(m * 1_000_000) + 3.5} textAnchor="end" fontSize={10} fill="#6E6E7A">
             {m.toFixed(1)}M
           </text>
         </g>
@@ -80,13 +80,13 @@ export function PulseChart({
       <path d={smoothPath(tw)} fill="none" stroke="#2b6bf0" strokeWidth={2.4} strokeLinecap="round" />
       <circle cx={endX} cy={endY} r={4} fill="#2b6bf0" stroke="#fff" strokeWidth={2} />
       <g transform={`translate(${endX - 56}, ${endY - 34})`}>
-        <rect width={56} height={21} rx={6} fill="#23233a" />
+        <rect width={56} height={21} rx={6} fill="#16161A" />
         <text x={28} y={14.5} textAnchor="middle" fontSize={11} fontWeight={600} fill="#fff">
           {nowLabel}
         </text>
       </g>
       {points.map((p, i) => (
-        <text key={p.label} x={x(i)} y={H - 5} textAnchor="middle" fontSize={10.5} fill="#9a9db0">
+        <text key={p.label} x={x(i)} y={H - 5} textAnchor="middle" fontSize={10.5} fill="#6E6E7A">
           {p.label}
         </text>
       ))}
@@ -109,7 +109,7 @@ export function Donut({
   let acc = 0;
   return (
     <svg width={128} height={128} viewBox="0 0 128 128" aria-hidden>
-      <circle cx={64} cy={64} r={R} fill="none" stroke="#f0eff5" strokeWidth={13} />
+      <circle cx={64} cy={64} r={R} fill="none" stroke="#F1F1F3" strokeWidth={13} />
       {segments.map((s, i) => {
         const frac = s.value / total;
         const dash = frac * C;
@@ -132,15 +132,15 @@ export function Donut({
         );
       })}
       {score === null ? (
-        <text x={64} y={73} textAnchor="middle" fontSize={30} fontWeight={800} fill="#9a9db0">
+        <text x={64} y={73} textAnchor="middle" fontSize={30} fontWeight={800} fill="#6E6E7A">
           —
         </text>
       ) : (
         <>
-          <text x={64} y={66} textAnchor="middle" fontSize={30} fontWeight={800} fill="#16161d">
+          <text x={64} y={66} textAnchor="middle" fontSize={30} fontWeight={800} fill="#16161A">
             {score}
           </text>
-          <text x={64} y={86} textAnchor="middle" fontSize={12.5} fill="#71748a">
+          <text x={64} y={86} textAnchor="middle" fontSize={12.5} fill="#5E5E6A">
             /100
           </text>
         </>

@@ -150,16 +150,10 @@ export function PasswordField({
   );
 }
 
-export const PASSWORD_RULES: { label: string; test: (pw: string) => boolean }[] = [
-  { label: "At least 10 characters", test: (pw) => pw.length >= 10 },
-  { label: "A capital letter", test: (pw) => /[A-Z]/.test(pw) },
-  { label: "A small letter", test: (pw) => /[a-z]/.test(pw) },
-  { label: "A number", test: (pw) => /\d/.test(pw) },
-];
-
-export function passwordStrongEnough(pw: string) {
-  return PASSWORD_RULES.every((r) => r.test(pw));
-}
+// The rule set itself lives in lib/password (shared with the server
+// actions); re-exported here so existing auth-page imports keep working.
+export { PASSWORD_RULES, passwordStrongEnough } from "../../lib/password";
+import { PASSWORD_RULES } from "../../lib/password";
 
 export function PasswordHints({ password }: { password: string }) {
   const met = PASSWORD_RULES.filter((r) => r.test(password)).length;

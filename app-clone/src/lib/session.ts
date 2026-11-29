@@ -23,6 +23,8 @@ export async function requireWorkspace() {
     include: { workspace: true },
     orderBy: { createdAt: "asc" },
   });
-  if (!membership) redirect("/sign-in");
+  // Signed in but in no workspace (left or deleted their only one): the
+  // create-workspace screen is the landing — never a dead end.
+  if (!membership) redirect("/create-workspace");
   return { user, workspace: membership.workspace, role: membership.role, roleLabel: membership.roleLabel };
 }

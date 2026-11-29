@@ -182,7 +182,7 @@ export default function ApprovalsClient({
             {filtersOpen && (
               <>
                 <span className="fixed inset-0 z-30 cursor-default" onClick={() => setFiltersOpen(false)} />
-                <span className="absolute top-full right-0 z-40 mt-2 block w-64 rounded-2xl border border-line bg-white p-4 text-left shadow-[0_16px_40px_-12px_rgba(23,23,40,0.3)]">
+                <span className="absolute top-full right-0 z-40 mt-2 block w-64 rounded-2xl border border-line bg-white p-4 text-left shadow-[0_16px_40px_-12px_rgba(22,16,50,0.3)]">
                   <label className="block text-[12px] font-semibold text-ink2">Confidence at least</label>
                   <select
                     value={filters.minConf}
@@ -232,7 +232,7 @@ export default function ApprovalsClient({
               value={sort}
               onChange={(e) => setSort(e.target.value as SortKey)}
               aria-label="Sort suggestions"
-              className="appearance-none rounded-[10px] border border-line bg-white py-2 pr-9 pl-3.5 text-[13px] font-semibold text-ink2 shadow-none transition-colors hover:border-[#cfd2e0]"
+              className="appearance-none rounded-[10px] border border-line bg-white py-2 pr-9 pl-3.5 text-[13px] font-semibold text-ink2 shadow-none transition-colors hover:border-[#DEDCE6]"
             >
               <option value="confidence">Sort by: Confidence</option>
               <option value="newest">Sort by: Newest</option>
@@ -313,6 +313,7 @@ export default function ApprovalsClient({
                   onSelect={selectRow}
                   onToggleCheck={toggleCheck}
                   canSelect={canDecide}
+                  canDecide={canDecide}
                 />
               ))
             )}
@@ -335,7 +336,7 @@ export default function ApprovalsClient({
                   <button
                     onClick={bulkReject}
                     disabled={busy}
-                    className="rounded-[10px] bg-[#fdecec] px-3.5 py-1.5 text-[12.5px] font-semibold text-red transition-colors hover:bg-[#fbdbdb] disabled:opacity-60"
+                    className="rounded-[10px] bg-[#F7ECEA] px-3.5 py-1.5 text-[12.5px] font-semibold text-red transition-colors hover:bg-[#F1E0DC] disabled:opacity-60"
                   >
                     Reject selected ({checked.size})
                   </button>
@@ -383,7 +384,7 @@ export default function ApprovalsClient({
                   v.status === "applied"
                     ? "bg-green-tint text-green"
                     : v.status === "rejected"
-                      ? "bg-[#fdecec] text-red"
+                      ? "bg-[#F7ECEA] text-red"
                       : v.status === "undone"
                         ? "bg-amber-tint text-amber"
                         : "bg-canvas text-muted"

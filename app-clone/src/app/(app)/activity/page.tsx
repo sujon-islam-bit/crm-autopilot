@@ -58,7 +58,7 @@ export default async function HistoryPage({
   const period = sp.period === "7" ? 7 : sp.period === "90" ? 90 : 30;
   return (
     <Suspense
-      fallback={<div className="animate-pulse text-[13px] text-[#8a8fa3]">Loading history…</div>}
+      fallback={<div className="animate-pulse text-[13px] text-[#6E6E7A]">Loading history…</div>}
     >
       <HistoryInner period={period} />
     </Suspense>

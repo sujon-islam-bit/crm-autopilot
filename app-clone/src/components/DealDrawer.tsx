@@ -13,9 +13,9 @@ import { SignatureButton } from "./buttons";
  * Render inside a `fixed inset-0` wrapper (Approvals pattern) or a relative
  * parent (Dashboard pattern).
  */
-export default function DealDrawer({ deal, onClose }: { deal: DealView; onClose: () => void }) {
+export default function DealDrawer({ deal, onClose, currency = "USD" }: { deal: DealView; onClose: () => void; currency?: string }) {
   return (
-    <div className="card absolute top-5 right-7 bottom-7 z-30 flex w-[372px] flex-col overflow-y-auto p-[18px] shadow-[0_24px_64px_-12px_rgba(23,23,40,0.28)]">
+    <div className="card absolute top-5 right-7 bottom-7 z-30 flex w-[372px] flex-col overflow-y-auto p-[18px] shadow-[0_24px_64px_-12px_rgba(22,16,50,0.28)]">
       <div className="flex items-start gap-2.5">
         <span className="flex h-[34px] w-[34px] shrink-0 items-center justify-center rounded-[10px] bg-primary-tint text-primary">
           <I n="briefcase" size={17} />
@@ -27,7 +27,7 @@ export default function DealDrawer({ deal, onClose }: { deal: DealView; onClose:
       </div>
 
       <div className="mt-3 flex items-center gap-2.5">
-        <span className="text-[22px] leading-none font-extrabold tracking-tight">{money(deal.amount)}</span>
+        <span className="text-[22px] leading-none font-extrabold tracking-tight">{money(deal.amount, currency)}</span>
         <span className="rounded-md bg-primary-tint px-2 py-[3px] text-[12px] font-semibold text-primary">
           {deal.stage}
         </span>
@@ -52,7 +52,7 @@ export default function DealDrawer({ deal, onClose }: { deal: DealView; onClose:
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-[2px] text-[10.5px] font-bold ${
                 deal.insight.tone === "red"
-                  ? "bg-[#fdecec] text-red"
+                  ? "bg-[#F7ECEA] text-red"
                   : deal.insight.tone === "amber"
                     ? "bg-amber-tint text-amber"
                     : deal.insight.tone === "purple"
@@ -78,7 +78,7 @@ export default function DealDrawer({ deal, onClose }: { deal: DealView; onClose:
       <div className="overflow-hidden rounded-xl border border-line">
         <Row label="Company" value={deal.company ?? "—"} />
         <Row label="Stage" value={deal.stage} />
-        <Row label="Amount" value={money(deal.amount)} />
+        <Row label="Amount" value={money(deal.amount, currency)} />
         <Row label="Close date" value={deal.closeDate ?? "—"} />
         <Row label="Owner" value={deal.ownerName ?? "—"} />
         <Row label="Last activity" value={deal.lastActivityLabel} />
