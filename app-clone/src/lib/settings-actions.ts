@@ -17,6 +17,7 @@ import {
   type NotificationPrefs,
 } from "./settings";
 import { COMPANY_SIZES, INDUSTRIES, isCurrencyCode } from "./constants";
+import { assertWorkspaceWritable, newTrialDates } from "./trial";
 import type { Prisma } from "../generated/prisma/client";
 
 function refreshSettings() {
@@ -297,6 +298,8 @@ export async function deleteAccountAction(typedEmail: string) {
 export async function saveWorkspaceNameAction(name: string) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Only the Owner or an Admin can rename the workspace" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const clean = name.trim().slice(0, 80);
   if (!clean) return { ok: false, error: "Workspace name can't be empty" };
   await prisma.workspace.update({ where: { id: workspace.id }, data: { name: clean } });
@@ -313,6 +316,8 @@ export async function saveCompanyDetailsAction(input: {
 }) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Only the Owner or an Admin can edit company details" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const website = input.website.trim().slice(0, 200);
   if (website && !/^(https?:\/\/)?[\w-]+(\.[\w-]+)+([/?#]\S*)?$/.test(website)) {
     return { ok: false, error: "That website doesn't look right — e.g. acme.com or https://acme.com" };
@@ -333,6 +338,8 @@ export async function saveCompanyDetailsAction(input: {
 export async function saveWorkspaceLogoAction(dataUrl: string) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Only the Owner or an Admin can change the workspace logo" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   if (!PHOTO_PREFIXES.some((p) => dataUrl.startsWith(p))) {
     return { ok: false, error: "That file isn't an image we can use — pick a JPG, PNG or WebP image" };
   }
@@ -347,6 +354,8 @@ export async function saveWorkspaceLogoAction(dataUrl: string) {
 export async function removeWorkspaceLogoAction() {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Only the Owner or an Admin can change the workspace logo" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   await writeWorkspaceSettings(workspace.id, { logo: null });
   refreshSettings();
   return { ok: true };
@@ -357,6 +366,8 @@ export async function removeWorkspaceLogoAction() {
 export async function saveCurrencyAction(currency: string) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Only the Owner or an Admin can change the currency" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   if (!isCurrencyCode(currency)) return { ok: false, error: "Pick one of the listed currencies" };
   await writeWorkspaceSettings(workspace.id, { currency });
   refreshSettings();
@@ -407,7 +418,9 @@ export async function createWorkspaceAction(name: string) {
   const user = await requireUser();
   const clean = name.trim().slice(0, 80);
   if (!clean) return { ok: false, error: "Give your workspace a name" };
-  const ws = await prisma.workspace.create({ data: { name: clean, plan: "trial" } });
+  const ws = await prisma.workspace.create({
+    data: { name: clean, plan: "trial", ...newTrialDates() },
+  });
   await prisma.membership.create({
     data: { userId: user.id, workspaceId: ws.id, role: "owner" },
   });
@@ -423,6 +436,8 @@ export async function saveAiPreferencesAction(input: {
 }) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Only the Owner or an Admin can change AI preferences" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const focus = ["balanced", "deals", "quality", "enrichment", "followups"].includes(input.analysisFocus)
     ? input.analysisFocus
     : "balanced";
@@ -456,6 +471,8 @@ export async function saveNotificationPrefsAction(prefs: NotificationPrefs) {
 export async function saveDataRetentionAction(months: number) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Only the Owner or an Admin can change data retention" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   if (![6, 12, 24].includes(months)) return { ok: false, error: "Pick 6, 12 or 24 months" };
   await writeWorkspaceSettings(workspace.id, { dataRetentionMonths: months });
   refreshSettings();
@@ -558,6 +575,8 @@ const EMAIL_RE = /^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 export async function inviteMemberAction(email: string, roleRaw: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "team.write")) return { ok: false, error: "Only the Owner or an Admin can invite members" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const clean = email.trim().toLowerCase();
   if (!EMAIL_RE.test(clean)) return { ok: false, error: "That email doesn't look right" };
   const inviteRole = normalizeRole(roleRaw);
@@ -591,6 +610,8 @@ export async function inviteMemberAction(email: string, roleRaw: string) {
 export async function resendInviteAction(inviteId: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "team.write")) return { ok: false, error: "Only the Owner or an Admin can manage invites" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const invite = await prisma.invite.findFirst({
     where: { id: inviteId, workspaceId: workspace.id, status: "pending" },
   });
@@ -611,6 +632,8 @@ export async function resendInviteAction(inviteId: string) {
 export async function revokeInviteAction(inviteId: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "team.write")) return { ok: false, error: "Only the Owner or an Admin can manage invites" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const invite = await prisma.invite.findFirst({
     where: { id: inviteId, workspaceId: workspace.id, status: "pending" },
   });
@@ -629,6 +652,8 @@ export async function revokeInviteAction(inviteId: string) {
 export async function changeMemberRoleAction(membershipId: string, roleRaw: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "team.write")) return { ok: false, error: "Only the Owner or an Admin can change roles" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const newRole: RoleKey = normalizeRole(roleRaw);
   const target = await prisma.membership.findFirst({
     where: { id: membershipId, workspaceId: workspace.id },
@@ -677,6 +702,8 @@ export async function changeMemberRoleAction(membershipId: string, roleRaw: stri
 export async function removeMemberAction(membershipId: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "team.write")) return { ok: false, error: "Only the Owner or an Admin can remove members" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const target = await prisma.membership.findFirst({
     where: { id: membershipId, workspaceId: workspace.id },
     include: { user: true },

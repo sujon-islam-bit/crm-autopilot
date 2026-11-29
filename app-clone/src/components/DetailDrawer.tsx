@@ -1,6 +1,6 @@
 "use client";
 
-import { useTransition } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { I, SlackIcon } from "./icons";
 import type { ProposalView } from "../lib/view";
@@ -23,16 +23,26 @@ export default function DetailDrawer({
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
 
   const approve = () =>
     start(async () => {
-      await approveAction(view.id);
+      const r = await approveAction(view.id);
+      if (!r.ok) {
+        // Refused (role gate, trial-ended): say why and stay open.
+        setError((r as { error?: string }).error ?? "That didn't go through — try again");
+        return;
+      }
       onClose();
       router.refresh();
     });
   const reject = () =>
     start(async () => {
-      await rejectAction(view.id);
+      const r = await rejectAction(view.id);
+      if (!r.ok) {
+        setError((r as { error?: string }).error ?? "That didn't go through — try again");
+        return;
+      }
       onClose();
       router.refresh();
     });
@@ -53,6 +63,12 @@ export default function DetailDrawer({
           <I n="x" size={16} />
         </button>
       </div>
+
+      {error && (
+        <div className="mt-3.5 rounded-[10px] bg-[#F7ECEA] px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-red">
+          {error}
+        </div>
+      )}
 
       {view.status === "pending" && !canDecide ? (
         <div className="mt-3.5 rounded-[10px] bg-canvas px-3.5 py-2.5 text-[12.5px] leading-relaxed font-medium text-ink2">

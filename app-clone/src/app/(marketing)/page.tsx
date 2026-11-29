@@ -116,10 +116,13 @@ export default function HomePage() {
               Nothing is written to HubSpot or Salesforce until someone says yes.
             </p>
             <div className="mt-9 flex flex-wrap items-center justify-center gap-4">
-              <Link href="/sign-in" className="btn btn-primary">Start free</Link>
+              <Link href="/sign-up" className="btn btn-primary">Start free trial</Link>
               <a href="#demo" className="btn btn-outline">Watch it work</a>
             </div>
-            <p className="mt-6 font-jbmono text-[12.5px] font-medium tracking-wide text-hs-mute">
+            <p className="mt-5 text-[13.5px] font-medium text-hs-mute">
+              14-day free trial · No card required
+            </p>
+            <p className="mt-4 font-jbmono text-[12.5px] font-medium tracking-wide text-hs-mute">
               0 CHANGES APPLIED WITHOUT A HUMAN APPROVAL. EVER.
             </p>
           </div>

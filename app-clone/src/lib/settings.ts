@@ -1,5 +1,6 @@
 import "server-only";
 import { prisma } from "./db";
+import { trialInfoFor } from "./trial";
 import { normalizeRole, ROLE_LABELS, type RoleKey } from "./permissions";
 import { COMPANY_SIZES, INDUSTRIES, isCurrencyCode, type CurrencyCode } from "./constants";
 
@@ -29,6 +30,8 @@ export type WorkspaceSettings = {
   selectedPlan: "starter" | "team" | "scale" | "enterprise" | null;
   /** Billing: where invoices will be sent when billing starts at launch. */
   billingEmail: string;
+  /** Trial: the one-time "trial ending soon" warning email has gone out. */
+  trialWarningEmailSent: boolean;
 };
 
 export const WORKSPACE_SETTINGS_DEFAULTS: WorkspaceSettings = {
@@ -47,6 +50,7 @@ export const WORKSPACE_SETTINGS_DEFAULTS: WorkspaceSettings = {
   dataRetentionMonths: 12,
   selectedPlan: null,
   billingEmail: "",
+  trialWarningEmailSent: false,
 };
 
 export function parseWorkspaceSettings(raw: unknown): WorkspaceSettings {
@@ -97,6 +101,7 @@ export function parseWorkspaceSettings(raw: unknown): WorkspaceSettings {
         ? (o.selectedPlan as WorkspaceSettings["selectedPlan"])
         : null,
     billingEmail: typeof o.billingEmail === "string" ? o.billingEmail : "",
+    trialWarningEmailSent: o.trialWarningEmailSent === true,
   };
 }
 
@@ -306,6 +311,8 @@ export async function getSettingsData(workspaceId: string, userId: string, curre
     alertDispatched: r.alertDispatched,
   }));
 
+  const trial = trialInfoFor(workspace);
+
   return {
     profile,
     workspace: {
@@ -313,6 +320,13 @@ export async function getSettingsData(workspaceId: string, userId: string, curre
       name: workspace.name,
       plan: workspace.plan,
       settings,
+      // Trial state for the Billing + AI Preferences sections (derived by
+      // lib/trial.ts; the demo workspace has no trial dates → "beta").
+      trial: {
+        state: trial.state,
+        trialEndsAt: trial.trialEndsAt ? trial.trialEndsAt.toISOString() : null,
+        daysLeft: trial.daysLeft,
+      },
     },
     members,
     invites: inviteViews,

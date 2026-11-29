@@ -72,6 +72,7 @@ export default function DashboardClient(props: DashProps) {
   const { firstName, connected, canConnect, views, stats, pulse, briefs, decidableIds, canEditDraft } = props;
   const variant = props.variant ?? "standard";
   const [selected, setSelected] = useState<ProposalView | null>(null);
+  const [actionError, setActionError] = useState<string | null>(null);
   const hour = (() => {
     if (props.userTimezone) {
       try {
@@ -109,6 +110,7 @@ export default function DashboardClient(props: DashProps) {
             selected={selected?.id === v.id}
             onSelect={setSelected}
             canDecide={decidableIds.includes(v.id)}
+            onError={setActionError}
           />
         ))}
       </div>
@@ -241,6 +243,11 @@ export default function DashboardClient(props: DashProps) {
               {greeting}, {firstName}!
             </h1>
             <p className="mt-1 text-[13.5px] text-muted">Here&apos;s what&apos;s happening with your CRM today.</p>
+            {actionError && (
+              <div className="mt-3 rounded-[10px] bg-[#F7ECEA] px-4 py-2.5 text-[13px] font-medium text-red">
+                {actionError}
+              </div>
+            )}
           </div>
           <div className="flex items-center gap-2 pt-1">
             <button className="btn-outline flex items-center gap-2 px-3.5 py-2 text-[13px]">

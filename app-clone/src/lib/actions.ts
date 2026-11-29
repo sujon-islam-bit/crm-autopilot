@@ -8,6 +8,7 @@ import { categoryFor } from "./category";
 import { runEngineForWorkspace } from "./engine";
 import { encryptJson } from "./crypto";
 import { can, hasTeamScope, normalizeRole, ownsDeal } from "./permissions";
+import { assertWorkspaceWritable } from "./trial";
 import type { Prisma } from "../generated/prisma/client";
 
 // ---------- Role enforcement (Settings → Team) ----------
@@ -23,6 +24,8 @@ async function decideGate(
   role: string,
   proposalId: string,
 ): Promise<{ ok: true } | { ok: false; error: string }> {
+  const trial = await assertWorkspaceWritable(workspaceId);
+  if (!trial.ok) return trial;
   if (!can(role, "proposals.decide")) return { ok: false, error: DECIDE_DENIED };
   if (hasTeamScope(role)) return { ok: true };
   const p = await prisma.proposal.findFirst({
@@ -120,6 +123,8 @@ export async function approveEditedAction(id: string, edits: EditRow[]) {
 export async function approveManyAction(ids: string[]) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "proposals.decide")) return { ok: false, applied: 0, error: DECIDE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return { ok: false, applied: 0, error: trial.error };
   const allowed = await filterDecidable(workspace.id, user, role, ids.slice(0, 100));
   const batchId = newBatchId();
   let applied = 0;
@@ -134,6 +139,8 @@ export async function approveManyAction(ids: string[]) {
 export async function rejectManyAction(ids: string[]) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "proposals.decide")) return { ok: false, rejected: 0, error: DECIDE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return { ok: false, rejected: 0, error: trial.error };
   const allowed = await filterDecidable(workspace.id, user, role, ids.slice(0, 100));
   let rejected = 0;
   for (const id of allowed) {
@@ -148,6 +155,8 @@ export async function rejectManyAction(ids: string[]) {
 export async function approveAllAction() {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "proposals.decide")) return { ok: false, applied: 0, error: DECIDE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return { ok: false, applied: 0, error: trial.error };
   const pending = await prisma.proposal.findMany({
     where: { workspaceId: workspace.id, status: "pending" },
     orderBy: [{ confidence: "desc" }, { createdAt: "desc" }],
@@ -179,6 +188,8 @@ export async function approveAllAction() {
 export async function rollbackBatchAction(batchId: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "proposals.decide")) return { ok: false, error: DECIDE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const proposals = await prisma.proposal.findMany({
     where: { workspaceId: workspace.id, batchId, status: "applied" },
     orderBy: { appliedAt: "desc" },
@@ -218,6 +229,8 @@ export async function runEngineAction() {
   if (!can(role, "engine.run")) {
     return { proposals: 0, processed: 0, error: "Your role can't run a scan — ask the Owner or an Admin" };
   }
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return { proposals: 0, processed: 0, error: trial.error };
   const r = await runEngineForWorkspace(workspace.id);
   refresh();
   return r;
@@ -228,6 +241,8 @@ export async function addNoteAction(form: FormData) {
   if (normalizeRole(role) === "viewer") {
     return { ok: false, proposals: 0, error: "Your role is read-only — you can't add notes" };
   }
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return { ok: false, proposals: 0, error: trial.error };
   const kind = String(form.get("kind") || "call");
   const title = String(form.get("title") || "Pasted note").slice(0, 200);
   const body = String(form.get("body") || "").slice(0, 8000);
@@ -254,6 +269,8 @@ const HYGIENE_DENIED = "Only the Owner or an Admin can propose clean-ups from Da
 export async function proposeFixAction(kind: string, label: string, dealExternalId: string | null) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "hygiene.propose")) return { ok: false, error: HYGIENE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const titles: Record<string, string> = {
     duplicate: `Merge duplicate: ${label}`,
     missing: `Fill missing fields: ${label}`,
@@ -285,6 +302,8 @@ export async function proposeFixAction(kind: string, label: string, dealExternal
 export async function proposeMergeAction(masterId: string, duplicateId: string) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "hygiene.propose")) return { ok: false, error: HYGIENE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   if (masterId === duplicateId) return { ok: false, error: "Pick two different records" };
   const [master, dup] = await Promise.all([
     prisma.crmContact.findFirst({ where: { id: masterId, workspaceId: workspace.id } }),
@@ -332,6 +351,8 @@ export async function proposeMergeAction(masterId: string, duplicateId: string) 
 export async function proposeMissingFixAction(contactId: string) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "hygiene.propose")) return { ok: false, error: HYGIENE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const contact = await prisma.crmContact.findFirst({ where: { id: contactId, workspaceId: workspace.id } });
   if (!contact) return { ok: false, error: "Contact not found" };
   // Re-derive the suggestion server-side — the only honest source the
@@ -384,6 +405,8 @@ export async function proposeMissingFixAction(contactId: string) {
 
 export async function proposeStaleFollowupAction(dealExternalId: string) {
   const { workspace, user, role } = await requireWorkspace();
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   // Reachable from Data Cleanup (Owner/Admin) and from a deal's Insights
   // tab (any record-writing role, scoped for Sales Reps).
   if (!can(role, "hygiene.propose")) {
@@ -437,6 +460,8 @@ export async function proposeStaleFollowupAction(dealExternalId: string) {
 export async function proposeLogEntryAction(captureId: string) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "hygiene.propose")) return { ok: false, error: HYGIENE_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const capture = await prisma.capture.findFirst({ where: { id: captureId, workspaceId: workspace.id } });
   if (!capture) return { ok: false, error: "Meeting not found" };
   const already = await prisma.proposal.findFirst({
@@ -479,6 +504,8 @@ export async function saveGuardrailsAction(input: {
   if (!can(role, "guardrails.write")) {
     return { ok: false, error: "Only the Owner or an Admin can change Data Guardrails" };
   }
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const { countDuplicateExtras } = await import("./hygiene");
   const existing = await prisma.guardrailSetting.findUnique({ where: { workspaceId: workspace.id } });
   const wasEffectiveDetect = (existing?.enabled ?? true) && (existing?.detectDuplicates ?? true);
@@ -518,6 +545,8 @@ export async function saveProfileAction(form: FormData) {  const { user } = awai
 export async function saveWorkspaceAction(form: FormData) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "settings.write")) return { ok: false, error: "Owner or admin only" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const name = String(form.get("name") || "").trim();
   if (name) await prisma.workspace.update({ where: { id: workspace.id }, data: { name } });
   revalidatePath("/settings");
@@ -529,6 +558,8 @@ export async function signatureAction(dealExternalId: string) {
   const { workspace, user, role } = await requireWorkspace();
   const gate = await dealWriteGate(workspace.id, user, role, dealExternalId);
   if (!gate.ok) return { ok: false, configured: false, sent: false, error: gate.error };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return { ok: false, configured: false, sent: false, error: trial.error };
   const deal = await prisma.crmDeal.findFirst({ where: { workspaceId: workspace.id, externalId: dealExternalId } });
   if (!deal) return { ok: false, configured: false, sent: false };
   const { signudocConfigured, signudocCreateEnvelope } = await import("./signudoc");
@@ -584,6 +615,8 @@ export async function createDealAction(input: {
 }) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "deals.write")) return { ok: false, error: "Your role is read-only — you can't create records" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Give the deal a name" };
   const amount = input.amount.trim() ? Number(input.amount) : null;
@@ -624,6 +657,8 @@ export async function createContactAction(input: {
 }) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "deals.write")) return { ok: false, error: "Your role is read-only — you can't create records" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Give the contact a name" };
   const email = input.email.trim();
@@ -653,6 +688,8 @@ export async function createContactAction(input: {
 export async function createAccountAction(input: { name: string; industry: string }) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "deals.write")) return { ok: false, error: "Your role is read-only — you can't create records" };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const name = input.name.trim();
   if (!name) return { ok: false, error: "Give the account a company name" };
   const existing = await prisma.crmAccount.findFirst({ where: { workspaceId: workspace.id, name } });
@@ -677,6 +714,8 @@ const CONNECTIONS_DENIED = "Only the Owner or an Admin can manage connections";
 
 export async function disconnectAction(provider: string) {  const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "connections.write")) return { ok: false, error: CONNECTIONS_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   await prisma.connection.deleteMany({ where: { workspaceId: workspace.id, provider } });
   const { audit } = await import("./audit");
   await audit(workspace.id, "disconnected", `Disconnected ${provider}`, { userId: user.id });
@@ -706,6 +745,8 @@ export async function saveConnectionAppSettingsAction(
 ) {
   const { workspace, role } = await requireWorkspace();
   if (!can(role, "connections.write")) return { ok: false, error: CONNECTIONS_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const { appById } = await import("./catalog");
   const app = appById(appId);
   if (!app) return { ok: false, error: "Unknown app" };
@@ -734,6 +775,8 @@ export async function saveConnectionAppSettingsAction(
 export async function syncNowConnectionAction(provider: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "connections.write")) return { ok: false, error: CONNECTIONS_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const { PROVIDER_NAMES } = await import("./catalog");
   const label = PROVIDER_NAMES[provider] ?? provider;
   const conn = await prisma.connection.findFirst({
@@ -756,6 +799,8 @@ export async function syncNowConnectionAction(provider: string) {
 export async function reconnectConnectionAction(provider: string) {
   const { workspace, user, role } = await requireWorkspace();
   if (!can(role, "connections.write")) return { ok: false, error: CONNECTIONS_DENIED };
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return trial;
   const { PROVIDER_NAMES } = await import("./catalog");
   const label = PROVIDER_NAMES[provider] ?? provider;
   const conn = await prisma.connection.findFirst({

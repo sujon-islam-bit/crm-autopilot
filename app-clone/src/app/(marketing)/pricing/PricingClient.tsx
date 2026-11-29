@@ -31,7 +31,7 @@ const TIERS: Tier[] = [
     blurb: "For a founder-led sales team getting its CRM under control.",
     monthly: 39, yearly: 32.5,
     seats: "Up to 5 users · 1 CRM",
-    cta: "Start free",
+    cta: "Start free trial",
     features: [
       "Review Queue — approve, edit or reject every change",
       "Data Cleanup — health score + duplicate detection",
@@ -45,7 +45,7 @@ const TIERS: Tier[] = [
     blurb: "For a growing team that lives in its pipeline.",
     monthly: 99, yearly: 82.5,
     seats: "Up to 15 users · both CRMs",
-    cta: "Start free",
+    cta: "Start free trial",
     popular: true,
     features: [
       "Everything in Starter, plus:",
@@ -60,7 +60,7 @@ const TIERS: Tier[] = [
     blurb: "For RevOps-led teams with a pipeline to protect.",
     monthly: 199, yearly: 165.83,
     seats: "Up to 50 users · both CRMs",
-    cta: "Start free",
+    cta: "Start free trial",
     features: [
       "Everything in Team, plus:",
       "Both CRMs from one queue",
@@ -96,6 +96,9 @@ export default function PricingClient() {
         <p className="mx-auto mt-5 max-w-[620px] text-[17px] leading-relaxed text-hs-body">
           Every plan includes the Review Queue, the health score and 7-day rollback. You pay for the
           team, not for every login.
+        </p>
+        <p className="mt-4 font-jakarta text-[15px] font-semibold text-hs-ink">
+          Every plan starts with a 14-day free trial — no card required.
         </p>
       </div>
 

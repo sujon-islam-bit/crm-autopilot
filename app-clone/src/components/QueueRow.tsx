@@ -94,6 +94,7 @@ export default function QueueRow({
   onToggleCheck,
   canSelect = true,
   canDecide = true,
+  onError,
 }: {
   view: ProposalView;
   selected: boolean;
@@ -107,6 +108,9 @@ export default function QueueRow({
    *  Approve button is not rendered — the same gate the detail panel
    *  uses (ApprovalPanel's canDecide). The server enforces it too. */
   canDecide?: boolean;
+  /** Surfaces a refused action's message (role gate, trial-ended) in the
+   *  page-level banner — a refusal is never silent. */
+  onError?: (msg: string | null) => void;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -117,14 +121,18 @@ export default function QueueRow({
   const approve = (e: React.MouseEvent) => {
     e.stopPropagation();
     start(async () => {
-      await approveAction(view.id);
+      const r = await approveAction(view.id);
+      if (!r.ok) onError?.((r as { error?: string }).error ?? "That didn't go through — try again");
+      else onError?.(null);
       router.refresh();
     });
   };
   const reject = (e: React.MouseEvent) => {
     e.stopPropagation();
     start(async () => {
-      await rejectAction(view.id);
+      const r = await rejectAction(view.id);
+      if (!r.ok) onError?.((r as { error?: string }).error ?? "That didn't go through — try again");
+      else onError?.(null);
       router.refresh();
     });
   };

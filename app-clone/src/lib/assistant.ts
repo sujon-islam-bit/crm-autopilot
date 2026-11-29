@@ -8,6 +8,7 @@ import { categoryFor } from "./category";
 import { STAGES, daysSilent, fmtDate, money } from "./constants";
 import { can, hasTeamScope, normalizeRole, ownsDeal } from "./permissions";
 import { parseWorkspaceSettings } from "./settings";
+import { effectiveAssistantLimit, trialInfoFor } from "./trial";
 import type { Prisma } from "../generated/prisma/client";
 
 /**
@@ -216,9 +217,15 @@ export async function getAssistantUsage(
 ): Promise<{ limit: number; used: number; remaining: number }> {
   const ws = await prisma.workspace.findUnique({
     where: { id: ctx.workspaceId },
-    select: { settings: true },
+    select: { settings: true, trialStartedAt: true, trialEndsAt: true, paidAt: true },
   });
-  const limit = parseWorkspaceSettings(ws?.settings).assistantDailyLimit;
+  // Trial cap (Sujon's locked rule): while the workspace is on its free
+  // trial the effective limit is min(configured, 10)/day — the assistant
+  // is the main AI cost. Beta/paid workspaces use the configured limit.
+  const configured = parseWorkspaceSettings(ws?.settings).assistantDailyLimit;
+  const limit = ws
+    ? effectiveAssistantLimit(configured, trialInfoFor(ws).state)
+    : configured;
   const used = await prisma.assistantMessage.count({
     where: {
       workspaceId: ctx.workspaceId,

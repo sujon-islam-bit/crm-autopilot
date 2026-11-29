@@ -12,10 +12,13 @@ export default function ApprovalPanel({
   view,
   onClose,
   canDecide = true,
+  onError,
 }: {
   view: ProposalView;
   onClose: () => void;
   canDecide?: boolean;
+  /** Surfaces a refused action's message in the page-level banner. */
+  onError?: (msg: string | null) => void;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -36,12 +39,16 @@ export default function ApprovalPanel({
 
   const approve = () =>
     start(async () => {
-      await approveAction(view.id);
+      const r = await approveAction(view.id);
+      if (!r.ok) onError?.((r as { error?: string }).error ?? "That didn't go through — try again");
+      else onError?.(null);
       router.refresh();
     });
   const reject = () =>
     start(async () => {
-      await rejectAction(view.id);
+      const r = await rejectAction(view.id);
+      if (!r.ok) onError?.((r as { error?: string }).error ?? "That didn't go through — try again");
+      else onError?.(null);
       router.refresh();
     });
   const saveAndApprove = () =>
@@ -49,7 +56,9 @@ export default function ApprovalPanel({
       const edits = view.diffRows
         .filter((r) => r.edit)
         .map((r) => ({ field: r.field, proposed: values[r.field] ?? r.proposed }));
-      await approveEditedAction(view.id, edits);
+      const r = await approveEditedAction(view.id, edits);
+      if (!r.ok) onError?.((r as { error?: string }).error ?? "That didn't go through — try again");
+      else onError?.(null);
       setEditing(false);
       router.refresh();
     });

@@ -14,6 +14,7 @@ import {
 } from "./assistant";
 import type { SerializedMessage, ThreadSummary } from "./assistant-types";
 import type { Prisma } from "../generated/prisma/client";
+import { assertWorkspaceWritable } from "./trial";
 
 /**
  * AI Assistant chat actions. Sending a message persists the user's line,
@@ -37,6 +38,12 @@ export async function sendAssistantMessageAction(
   const ctx = { workspaceId: workspace.id, userId: user.id, userName: user.name ?? "", role };
   const clean = text.trim().slice(0, 1000);
   if (!clean) return { ok: false, threadId, messages: [], error: "Type a message first" };
+
+  // Trial expiry = read-only: the assistant stops answering (nothing is
+  // persisted) until the workspace picks a plan. Server-side enforcement —
+  // the composer is also disabled client-side with the same reason.
+  const trial = await assertWorkspaceWritable(workspace.id);
+  if (!trial.ok) return { ok: false, threadId, messages: [], error: trial.error };
 
   let tid = threadId;
   if (!tid || !(await threadBelongs(ctx, tid))) tid = randomUUID();

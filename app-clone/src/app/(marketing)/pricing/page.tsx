@@ -83,7 +83,7 @@ const PRICING_FAQ = [
   { q: "Can we grow past 50 users?", a: "Yes — that's what Enterprise is for: custom seat counts and terms for large organizations. Talk to us and we'll set it up." },
   { q: "Can we change plans later?", a: "Any time. Upgrades apply straight away; downgrades take effect at the next billing cycle. The price is always the flat workspace price — there is no per-seat recalculation." },
   { q: "What happens to our data if we cancel?", a: "Your CRM data was never ours — it lives in HubSpot or Salesforce, and every change Vouchso made is in your History with its rollback window. Cancel and the connections simply stop; nothing in your CRM is held hostage." },
-  { q: "Is there a free way to start?", a: "Yes — Start free: no card required to create your workspace and connect your first CRM. Paid plans begin when you choose one." },
+  { q: "Is there a free way to start?", a: "Yes — every plan starts with a 14-day free trial, no card required: create your workspace and connect your first CRM. Paid plans begin only when you choose one after the trial." },
 ];
 
 const TIER_HEAD = [
@@ -118,7 +118,7 @@ export default function PricingPage() {
                       <span className="block font-jakarta text-[16px] font-bold text-hs-ink">{t.name}</span>
                       <span className="mt-0.5 block text-[13px] font-medium text-hs-mute">{t.price}</span>
                       <Link href="/sign-in" className="btn btn-sm mt-3 !rounded-full btn-outline">
-                        {t.name === "Enterprise" ? "Talk to us" : "Start free"}
+                        {t.name === "Enterprise" ? "Talk to us" : "Start free trial"}
                       </Link>
                     </th>
                   ))}

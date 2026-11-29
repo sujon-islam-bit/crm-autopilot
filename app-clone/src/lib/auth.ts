@@ -6,6 +6,7 @@ import { emailOTP, twoFactor } from "better-auth/plugins";
 import { createAuthMiddleware } from "better-auth/api";
 import { prisma } from "./db";
 import { recordSignIn } from "./signin-log";
+import { newTrialDates } from "./trial";
 
 const TWO_FACTOR_COOKIE_MAX_AGE = 600; // seconds — same as the plugin's own gate
 
@@ -122,7 +123,7 @@ export const auth = betterAuth({
       create: {
         after: async (user) => {
           const ws = await prisma.workspace.create({
-            data: { name: "My workspace", plan: "trial" },
+            data: { name: "My workspace", plan: "trial", ...newTrialDates() },
           });
           await prisma.membership.create({
             data: { userId: user.id, workspaceId: ws.id, role: "owner" },

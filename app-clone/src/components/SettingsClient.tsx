@@ -205,6 +205,15 @@ export default function SettingsClient({
   const canBilling = can(selfRole, "billing.view");
   const selfMember = data.members.find((m) => m.isSelf);
 
+  // Deep links from the trial banners ("/settings#billing") open the
+  // matching section directly; plain visits keep the Profile default.
+  useEffect(() => {
+    const h = window.location.hash.replace("#", "");
+    if (h === "billing" || h === "workspace" || h === "security" || h === "profile") {
+      setSection(h);
+    }
+  }, []);
+
   useEffect(() => {
     if (savedAt == null) return;
     const t = setTimeout(() => setSavedAt(null), 2600);
@@ -392,6 +401,11 @@ export default function SettingsClient({
                       How many messages each person can send to the AI Assistant per day
                       (5–500). The counter resets at midnight; changes apply immediately.
                     </p>
+                    {data.workspace.trial.state === "trialing" && (
+                      <p className="mt-1.5 inline-flex rounded-full bg-[#FDF0D7] px-2.5 py-[3px] text-[11.5px] font-bold text-[#8A5F00]">
+                        On trial — capped at 10/day
+                      </p>
+                    )}
                   </div>
                   <span className="flex shrink-0 items-center gap-2">
                     <input
@@ -2505,6 +2519,16 @@ function SecuritySection({
 
 // ---------------- Billing ----------------
 
+/** Trial end dates render in the app's home timezone (Asia/Dhaka). */
+function formatTrialDateClient(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Dhaka",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+  }).format(new Date(iso));
+}
+
 const PLAN_TIERS: {
   key: "starter" | "team" | "scale" | "enterprise";
   name: string;
@@ -2529,11 +2553,30 @@ function BillingOwner({ data, busy, save }: { data: SettingsData; busy: boolean;
       <div className="flex gap-8">
         <div className="w-[260px] shrink-0 rounded-[14px] bg-canvas px-5 py-4">
           <div className="text-[12px] font-semibold text-muted">Current Plan</div>
-          <div className="mt-1 text-[20px] font-extrabold text-ink">Beta</div>
+          <div className="mt-1 text-[20px] font-extrabold text-ink">
+            {data.workspace.trial.state === "trialing"
+              ? "Free Trial"
+              : data.workspace.trial.state === "expired"
+                ? "Trial Ended"
+                : "Beta"}
+          </div>
           <p className="mt-1.5 text-[12.5px] leading-relaxed text-muted">
             Free while in beta — at launch, plans are flat per workspace: Starter $39 · Team $99 ·
             Scale $199 a month. No per-seat charges, ever.
           </p>
+          {data.workspace.trial.state === "trialing" && data.workspace.trial.trialEndsAt && (
+            <p className="mt-2.5 rounded-[10px] bg-[#FDF0D7] px-3 py-2 text-[12.5px] font-semibold text-[#8A5F00]">
+              Free trial — {data.workspace.trial.daysLeft} day
+              {data.workspace.trial.daysLeft === 1 ? "" : "s"} left (ends{" "}
+              {formatTrialDateClient(data.workspace.trial.trialEndsAt)})
+            </p>
+          )}
+          {data.workspace.trial.state === "expired" && data.workspace.trial.trialEndsAt && (
+            <p className="mt-2.5 rounded-[10px] bg-[#F7ECEA] px-3 py-2 text-[12.5px] font-semibold text-red">
+              Trial ended {formatTrialDateClient(data.workspace.trial.trialEndsAt)} — this
+              workspace is view-only until a plan is picked.
+            </p>
+          )}
           <button
             disabled
             title="Available at launch"

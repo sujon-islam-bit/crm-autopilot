@@ -33,11 +33,21 @@ export default function AssistantClient({
   initialMessages,
   initialLimit,
   initialRemaining,
+  trialCapped = false,
+  trialCap = 10,
+  trialExpired = false,
 }: {
   initialThreadId: string;
   initialMessages: SerializedMessage[];
   initialLimit: number;
   initialRemaining: number;
+  /** Trialing with a configured limit above the trial cap — the cap is
+   *  what the server enforces, and the composer says so. */
+  trialCapped?: boolean;
+  trialCap?: number;
+  /** Trial ended: the workspace is read-only, the composer is disabled
+   *  with the reason (the send action refuses server-side too). */
+  trialExpired?: boolean;
 }) {
   const [threadId, setThreadId] = useState(initialThreadId);
   const [messages, setMessages] = useState<SerializedMessage[]>(initialMessages);
@@ -66,7 +76,7 @@ export default function AssistantClient({
 
   async function send(text: string) {
     const clean = text.trim();
-    if (!clean || sending) return;
+    if (!clean || sending || trialExpired) return;
     setInput("");
     setSending(true);
     const optimistic: SerializedMessage = {
@@ -185,8 +195,14 @@ export default function AssistantClient({
             }
           }}
           rows={1}
-          disabled={limited}
-          placeholder={limited ? "Today's assistant limit reached" : "Ask anything or tell me what to do…"}
+          disabled={limited || trialExpired}
+          placeholder={
+            trialExpired
+              ? "Your free trial has ended"
+              : limited
+                ? "Today's assistant limit reached"
+                : "Ask anything or tell me what to do…"
+          }
           style={{ boxShadow: "none" }}
           className="w-full resize-none border-0 bg-transparent px-4 pt-3.5 pb-1 text-[14px] text-[#16161A] shadow-none outline-none placeholder:text-[#6E6E7A] focus:shadow-none disabled:cursor-not-allowed"
         />
@@ -197,17 +213,21 @@ export default function AssistantClient({
           <button
             type="submit"
             aria-label="Send"
-            disabled={sending || limited || !input.trim()}
+            disabled={sending || limited || trialExpired || !input.trim()}
             className="ml-auto flex size-9 shrink-0 items-center justify-center rounded-full bg-[#18181B] text-white transition-opacity hover:opacity-90 disabled:opacity-40"
           >
             <I n="arrowR" size={16} className="-rotate-90" />
           </button>
         </div>
       </form>
-      <p className={`mt-2 text-center text-[11.5px] ${limited ? "font-semibold text-red" : "text-[#5E5E6A]"}`}>
-        {limited
-          ? `0 of ${limit} left today — the limit resets tomorrow, or an admin can raise it in Settings → AI Preferences.`
-          : `${remaining} of ${limit} left today`}
+      <p
+        className={`mt-2 text-center text-[11.5px] ${limited || trialExpired ? "font-semibold text-red" : "text-[#5E5E6A]"}`}
+      >
+        {trialExpired
+          ? "Your free trial has ended — pick a plan in Settings → Billing to use the assistant again."
+          : limited
+            ? `0 of ${limit} left today — the limit resets tomorrow, or an admin can raise it in Settings → AI Preferences.`
+            : `${remaining} of ${limit} left today${trialCapped ? ` · On trial — capped at ${trialCap}/day` : ""}`}
       </p>
     </div>
   );

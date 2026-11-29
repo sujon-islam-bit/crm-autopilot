@@ -31,6 +31,7 @@ export default function ProposalRow({
   wrap = false,
   menu = false,
   canDecide = true,
+  onError,
 }: {
   view: ProposalView;
   first?: boolean;
@@ -47,6 +48,9 @@ export default function ProposalRow({
    *  Ignore) are not rendered at all — read actions (Preview / Review)
    *  stay. The server enforces the same rule; this is the UI mirror. */
   canDecide?: boolean;
+  /** Surfaces a refused action's message (role gate, trial-ended) in the
+   *  page-level banner — a refusal is never silent. */
+  onError?: (msg: string | null) => void;
 }) {
   const router = useRouter();
   const [busy, start] = useTransition();
@@ -55,7 +59,9 @@ export default function ProposalRow({
   const approve = (e: React.MouseEvent) => {
     e.stopPropagation();
     start(async () => {
-      await approveAction(view.id);
+      const r = await approveAction(view.id);
+      if (!r.ok) onError?.((r as { error?: string }).error ?? "That didn't go through — try again");
+      else onError?.(null);
       router.refresh();
     });
   };
@@ -63,7 +69,9 @@ export default function ProposalRow({
     e.stopPropagation();
     setMenuPos(null);
     start(async () => {
-      await rejectAction(view.id);
+      const r = await rejectAction(view.id);
+      if (!r.ok) onError?.((r as { error?: string }).error ?? "That didn't go through — try again");
+      else onError?.(null);
       router.refresh();
     });
   };

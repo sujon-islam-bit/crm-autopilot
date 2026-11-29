@@ -54,6 +54,7 @@ export default function ApprovalsClient({
   const [selId, setSelId] = useState<string | null>(null);
   const [panelClosed, setPanelClosed] = useState(false);
   const [notesOpen, setNotesOpen] = useState(false);
+  const [actionError, setActionError] = useState<string | null>(null);
   const [confirmAll, setConfirmAll] = useState(false);
 
   const counts = useMemo(() => {
@@ -119,13 +120,15 @@ export default function ApprovalsClient({
 
   const bulkApprove = () =>
     start(async () => {
-      await approveManyAction([...checked]);
+      const r = await approveManyAction([...checked]);
+      setActionError(r.ok ? null : (r.error ?? "That didn't go through — try again"));
       setChecked(new Set());
       router.refresh();
     });
   const bulkReject = () =>
     start(async () => {
-      await rejectManyAction([...checked]);
+      const r = await rejectManyAction([...checked]);
+      setActionError(r.ok ? null : (r.error ?? "That didn't go through — try again"));
       setChecked(new Set());
       router.refresh();
     });
@@ -136,7 +139,8 @@ export default function ApprovalsClient({
       return;
     }
     start(async () => {
-      await approveAllAction();
+      const r = await approveAllAction();
+      setActionError(r.ok ? null : (r.error ?? "That didn't go through — try again"));
       setConfirmAll(false);
       setChecked(new Set());
       router.refresh();
@@ -254,6 +258,12 @@ export default function ApprovalsClient({
       </div>
 
       {notesOpen && <AddNotePanel />}
+      {actionError && (
+        <div className="mt-4 rounded-[10px] bg-[#F7ECEA] px-4 py-2.5 text-[13px] font-medium text-red">
+          {actionError}
+        </div>
+      )}
+      
 
       {/* Tabs */}
       <div className="mt-5 inline-flex max-w-full flex-wrap gap-1 rounded-full border border-line bg-white p-1">
@@ -314,6 +324,7 @@ export default function ApprovalsClient({
                   onToggleCheck={toggleCheck}
                   canSelect={canDecide}
                   canDecide={canDecide}
+                  onError={setActionError}
                 />
               ))
             )}
@@ -356,6 +367,7 @@ export default function ApprovalsClient({
           <ApprovalPanel
             view={selectedView}
             canDecide={canDecide}
+            onError={setActionError}
             onClose={() => {
               setSelId(null);
               setPanelClosed(true);

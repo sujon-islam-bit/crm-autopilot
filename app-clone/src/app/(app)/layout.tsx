@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { connection } from "next/server";
 import Sidebar from "../../components/Sidebar";
 import TopBar from "../../components/TopBar";
@@ -7,6 +8,7 @@ import { requireWorkspace } from "../../lib/session";
 import { prisma } from "../../lib/db";
 import { timeAgo } from "../../lib/constants";
 import { can } from "../../lib/permissions";
+import { maybeSendTrialWarningEmail, trialInfoFor } from "../../lib/trial";
 
 const ROLE_LABEL: Record<string, string> = {
   owner: "Owner",
@@ -20,6 +22,13 @@ const ROLE_LABEL: Record<string, string> = {
 async function Shell({ children }: { children: React.ReactNode }) {
   await connection();
   const { user, workspace, role, roleLabel } = await requireWorkspace();
+  // Trial state (lib/trial.ts): drives the shell banners below. The
+  // one-time warning email fires from here — flag-guarded in settings, so
+  // it can only ever go out once per workspace.
+  const trial = trialInfoFor(workspace);
+  if (trial.state === "trialing" && trial.daysLeft != null && trial.daysLeft <= 3) {
+    void maybeSendTrialWarningEmail(workspace.id).catch(() => null);
+  }
   const selfRow = await prisma.user.findUnique({
     where: { id: user.id },
     select: { idleTimeoutMinutes: true },
@@ -85,6 +94,28 @@ async function Shell({ children }: { children: React.ReactNode }) {
         hiddenHrefs={hiddenHrefs}
       />
       <div className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+        {trial.state === "expired" && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#F7ECEA] px-7 py-2.5 text-[13px] font-medium text-red">
+            <span>
+              <strong className="font-bold">Your trial has ended</strong> — your data is safe.
+              Pick a plan to continue.
+            </span>
+            <Link href="/settings#billing" className="font-bold underline underline-offset-2">
+              Go to Billing →
+            </Link>
+          </div>
+        )}
+        {trial.state === "trialing" && trial.daysLeft != null && trial.daysLeft <= 3 && (
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 bg-[#FDF0D7] px-7 py-2.5 text-[13px] font-medium text-[#8A5F00]">
+            <span>
+              Your free trial ends in <strong className="font-bold">{trial.daysLeft} day{trial.daysLeft === 1 ? "" : "s"}</strong>{" "}
+              — pick a plan to keep going.
+            </span>
+            <Link href="/settings#billing" className="font-bold underline underline-offset-2">
+              See plans →
+            </Link>
+          </div>
+        )}
         <TopBar healthScore={workspace.healthScore} syncText={syncText} bellCount={auditsToday} userName={displayName} userImage={user.image ?? null} />
         <main className="flex-1">{children}</main>
       </div>

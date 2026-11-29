@@ -121,6 +121,14 @@ model Workspace {
   // Workspace-scoped settings: { companyName, location, confidenceThreshold,
   // analysisFocus, dataRetentionMonths } — written from Settings.
   settings    Json?
+  // Trial system (Sujon's locked decision, 2026-11-30): every NEW workspace
+  // starts a 14-day free trial (trialStartedAt/trialEndsAt set at creation).
+  // NULL trialEndsAt = pre-trial Beta workspace (the demo) — never enforced.
+  // paidAt is set ONLY by the future Paddle webhook; a paid workspace is
+  // never read-only. See src/lib/trial.ts for the state machine.
+  trialStartedAt DateTime?
+  trialEndsAt    DateTime?
+  paidAt         DateTime?
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 
