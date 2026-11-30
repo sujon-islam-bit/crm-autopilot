@@ -9,6 +9,8 @@ import DetailDrawer from "../../../components/DetailDrawer";
 import { Avatar } from "../../../components/Sidebar";
 import type { ProposalView } from "../../../lib/view";
 import type { MemberActivity, RepDealRow, StalledDeal } from "../../../lib/team";
+import type { MorningBriefing } from "../../../lib/briefing";
+import type { AtRiskAccount } from "../../../lib/atrisk";
 import { fmtDate, money, moneyShort } from "../../../lib/constants";
 
 export type DashStats = {
@@ -66,6 +68,10 @@ type DashProps = {
   repStats?: RepStats;
   repDeals?: RepDealRow[];
   pulseScoped?: { now: number; delta: number };
+  /** Morning briefing (lib/briefing.ts) — live counts, role-scoped. */
+  briefing?: MorningBriefing;
+  /** At-risk accounts (lib/atrisk.ts) — rendered only when non-empty. */
+  atRisk?: AtRiskAccount[];
 };
 
 export default function DashboardClient(props: DashProps) {
@@ -279,6 +285,9 @@ export default function DashboardClient(props: DashProps) {
           </div>
         )}
 
+        {/* Morning briefing — live counts from real rows (lib/briefing.ts) */}
+        {props.briefing && <BriefingCard briefing={props.briefing} currency={props.currency} />}
+
         {variant === "manager" ? (
           <ManagerBody
             {...props}
@@ -369,6 +378,11 @@ export default function DashboardClient(props: DashProps) {
               {props.teamPerformance && <TeamActivityCard title="Team Performance" rows={props.teamPerformance} />}
             </div>
           </>
+        )}
+
+        {/* At-risk accounts — only when at least one account is going quiet */}
+        {props.atRisk && props.atRisk.length > 0 && (
+          <AtRiskCard accounts={props.atRisk} currency={props.currency} />
         )}
       </div>
 
@@ -643,6 +657,112 @@ function MyDealsCard({ deals, currency }: { deals: RepDealRow[]; currency?: stri
           <p className="px-5 py-6 text-[13px] leading-relaxed text-muted">
             No deals assigned to you yet — deals you own will appear here.
           </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
+/** Morning briefing: today's counts as plain sentences, each one a
+ *  template over a real number (lib/briefing.ts). All-zero renders the
+ *  honest "All quiet" state instead of empty rows. */
+function BriefingCard({ briefing: b, currency }: { briefing: MorningBriefing; currency?: string }) {
+  const closingNames = b.closingSoon
+    .map((d) => `${d.name} (${money(d.amount, currency)})`)
+    .join(", ");
+  return (
+    <div className="card mt-5 overflow-hidden">
+      <div className="flex items-center gap-2 px-5 pt-4 pb-1">
+        <I n="sparkle" size={16} className="text-purple" fill />
+        <h2 className="flex-1 text-[15px] font-bold whitespace-nowrap">Today&apos;s Briefing</h2>
+        <span className="text-[11.5px] text-muted">Live from your CRM data</span>
+      </div>
+      {b.allQuiet ? (
+        <p className="px-5 py-4 text-[13px] leading-relaxed text-muted">
+          All quiet — no proposals waiting, no deals closing this week, and nothing stalled. New
+          suggestions will appear here as your CRM activity comes in.
+        </p>
+      ) : (
+        <div className="flex flex-col gap-2 px-5 py-3.5 text-[13.5px] leading-relaxed text-ink2">
+          {b.pendingCount > 0 && (
+            <p>
+              <b>{b.pendingCount} {b.pendingCount === 1 ? "proposal is" : "proposals are"} waiting</b> for
+              your review
+              {b.highConfidenceCount > 0 && (
+                <> — {b.highConfidenceCount} with high confidence (≥90%)</>
+              )}
+              .{" "}
+              <Link href="/approvals" className="font-semibold whitespace-nowrap">
+                Review <I n="arrowR" size={12} sw={2.2} className="inline" />
+              </Link>
+            </p>
+          )}
+          {b.closingSoonCount > 0 && (
+            <p>
+              <b>Closing in the next 7 days:</b> {closingNames}
+              {b.closingSoonCount > b.closingSoon.length && <> and {b.closingSoonCount - b.closingSoon.length} more</>}
+              {" "}— {moneyShort(b.closingSoonTotal, currency)} total across {b.closingSoonCount}{" "}
+              {b.closingSoonCount === 1 ? "deal" : "deals"}.
+            </p>
+          )}
+          {b.atRiskCount > 0 && (
+            <p>
+              <b>{b.atRiskCount} {b.atRiskCount === 1 ? "deal is" : "deals are"} stalled or going cold</b>{" "}
+              — {moneyShort(b.atRiskTotal, currency)} at risk.{" "}
+              <Link href="/deals?tab=atrisk" className="font-semibold whitespace-nowrap">
+                See them <I n="arrowR" size={12} sw={2.2} className="inline" />
+              </Link>
+            </p>
+          )}
+          {b.assistant && (
+            <p className="text-muted">
+              You have {b.assistant.remaining} of {b.assistant.limit} assistant messages left today.
+            </p>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/** At-risk accounts: companies going quiet (lib/atrisk.ts — the same
+ *  health flags as the Deals At Risk tab, grouped by account). */
+function AtRiskCard({ accounts, currency }: { accounts: AtRiskAccount[]; currency?: string }) {
+  return (
+    <div className="card mt-4 overflow-hidden">
+      <div className="flex items-center gap-2 px-5 pt-4 pb-1">
+        <span className="text-red">
+          <I n="alert" size={16} />
+        </span>
+        <h2 className="flex-1 text-[15px] font-bold whitespace-nowrap">At-Risk Accounts</h2>
+        <Link href="/deals?tab=atrisk" className="flex items-center gap-1 text-[13px] font-semibold whitespace-nowrap">
+          View deals <I n="arrowR" size={13} sw={2.2} />
+        </Link>
+      </div>
+      <div className="divide-y divide-line/70">
+        {accounts.slice(0, 4).map((a) => (
+          <div key={a.company} className="flex items-center gap-3 px-5 py-[11px]">
+            <div className="min-w-0 flex-1 leading-tight">
+              <div className="truncate text-[13.5px] font-semibold">{a.company}</div>
+              <div className="mt-0.5 truncate text-[11.5px] text-muted">
+                {a.reason} · {a.stalledCount} {a.stalledCount === 1 ? "deal" : "deals"} flagged (
+                {a.flagLabel})
+                {a.hasFollowup && <> · Follow-up already waiting in Approvals</>}
+              </div>
+            </div>
+            <span
+              className={`shrink-0 rounded-full px-2 py-[3px] text-[11px] font-bold ${
+                a.risk === "High" ? "bg-[#fdecec] text-red" : "bg-amber-tint text-amber"
+              }`}
+            >
+              {a.risk}
+            </span>
+          </div>
+        ))}
+        {accounts.length > 4 && (
+          <Link href="/hygiene" className="block px-5 py-[10px] text-[12.5px] font-semibold">
+            View all {accounts.length} at-risk accounts in Data Cleanup →
+          </Link>
         )}
       </div>
     </div>

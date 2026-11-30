@@ -461,6 +461,52 @@ export default function HygieneClient({
                 <TrendChart points={data.trend.points} />
               </div>
             </div>
+
+            {/* At-Risk Accounts — companies going quiet (same health flags
+                as the Stale Deals tab, grouped by account; read-only) */}
+            <div className="card overflow-hidden">
+              <div className="flex items-center gap-2 border-b border-line/70 px-5 py-3.5">
+                <span className="text-red">
+                  <I n="alert" size={17} />
+                </span>
+                <h2 className="flex-1 text-[15px] font-bold">At-Risk Accounts</h2>
+                <Link href="/deals?tab=atrisk" className="flex items-center gap-1 text-[13px] font-semibold text-violet">
+                  View Deals <I n="arrowR" size={13} />
+                </Link>
+              </div>
+              {data.atRiskAccounts.length === 0 ? (
+                <p className="px-5 py-6 text-[13px] text-muted">
+                  No accounts are going quiet right now — every account with open deals has recent activity.
+                </p>
+              ) : (
+                <div className="divide-y divide-line/60">
+                  {data.atRiskAccounts.map((a) => (
+                    <div key={a.company} className="flex items-center gap-3.5 px-5 py-3.5">
+                      <div className="min-w-0 flex-1">
+                        <div className="truncate text-[14px] font-bold">{a.company}</div>
+                        <div className="truncate text-[12.5px] text-muted">
+                          {a.reason} · {a.stalledCount} {a.stalledCount === 1 ? "deal" : "deals"} flagged ({a.flagLabel})
+                          {" — "}
+                          {a.dealNames.join(", ")}
+                        </div>
+                        {a.hasFollowup && (
+                          <div className="mt-0.5 text-[12px] font-medium text-green">
+                            Follow-up already waiting in Approvals
+                          </div>
+                        )}
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-[3px] text-[12px] font-bold ${
+                          a.risk === "High" ? "bg-[#fdecec] text-red" : "bg-amber-tint text-amber"
+                        }`}
+                      >
+                        {a.risk}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </div>
 
           {/* right rail */}

@@ -7,6 +7,7 @@ import { I } from "@/components/icons";
 import { Sparkline } from "@/components/charts";
 import { SignatureButton } from "@/components/buttons";
 import { money } from "@/lib/constants";
+import { LEAD_SCORE_RULES, type LeadBand } from "@/lib/lead-score";
 import {
   createAccountAction,
   createContactAction,
@@ -25,7 +26,7 @@ import type { getDealsData } from "@/lib/deals";
 type Data = Awaited<ReturnType<typeof getDealsData>>;
 type TabKey = "deals" | "accounts" | "contacts" | "recent" | "atrisk";
 type Sel = { type: "deal" | "account" | "contact"; id: string } | null;
-type PanelTab = "overview" | "timeline" | "insights" | "notes";
+type PanelTab = "overview" | "timeline" | "insights" | "notes" | "prep";
 
 const PAGE_SIZE = 10;
 
@@ -45,6 +46,20 @@ const RISK_STYLE: Record<string, { pill: string; dot: string }> = {
   Medium: { pill: "bg-amber-tint text-amber", dot: "bg-[#d99a16]" },
   Low: { pill: "bg-green-tint text-green", dot: "bg-green" },
 };
+
+const LEAD_STYLE: Record<LeadBand, string> = {
+  Hot: "bg-[#fdecec] text-red",
+  Warm: "bg-amber-tint text-amber",
+  Cold: "bg-canvas text-muted",
+};
+
+export function LeadChip({ score, band }: { score: number; band: LeadBand }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full px-2 py-[3px] text-[11px] font-bold whitespace-nowrap ${LEAD_STYLE[band]}`}>
+      {score} · {band}
+    </span>
+  );
+}
 
 const TILE_COLORS = [
   "bg-primary-tint text-primary",
@@ -133,6 +148,7 @@ export default function DealsClient({
   );
   const [panelOpen, setPanelOpen] = useState(true);
   const [panelTab, setPanelTab] = useState<PanelTab>("overview");
+  const [contactSort, setContactSort] = useState<"name" | "leads">("name");
   const [checked, setChecked] = useState<Set<string>>(new Set());
   const [menuFor, setMenuFor] = useState<string | null>(null);
   const [newMenu, setNewMenu] = useState(false);
@@ -184,13 +200,15 @@ export default function DealsClient({
       ),
     [data, q],
   );
-  const contactsFiltered = useMemo(
-    () =>
-      data.contactRows.filter(
-        (c) => !q || `${c.name} ${c.email ?? ""} ${c.company ?? ""} ${c.title ?? ""}`.toLowerCase().includes(q),
-      ),
-    [data, q],
-  );
+  const contactsFiltered = useMemo(() => {
+    const rows = data.contactRows.filter(
+      (c) => !q || `${c.name} ${c.email ?? ""} ${c.company ?? ""} ${c.title ?? ""}`.toLowerCase().includes(q),
+    );
+    if (contactSort === "leads") {
+      rows.sort((a, b) => b.lead.score - a.lead.score || a.name.localeCompare(b.name));
+    }
+    return rows;
+  }, [data, q, contactSort]);
   const recentFiltered = useMemo(
     () => data.recent.filter((r) => !q || `${r.name} ${r.detail}`.toLowerCase().includes(q)),
     [data, q],
@@ -286,8 +304,8 @@ export default function DealsClient({
       ]);
     } else if (tab === "contacts") {
       downloadCsv("contacts.csv", [
-        ["Name", "Title", "Company", "Email", "Added"],
-        ...contactsFiltered.map((c) => [c.name, c.title ?? "", c.company ?? "", c.email ?? "", c.addedLabel]),
+        ["Name", "Title", "Company", "Email", "Lead Score", "Lead Band", "Added"],
+        ...contactsFiltered.map((c) => [c.name, c.title ?? "", c.company ?? "", c.email ?? "", String(c.lead.score), c.lead.band, c.addedLabel]),
       ]);
     } else {
       downloadCsv("recently-updated.csv", [
@@ -507,7 +525,18 @@ export default function DealsClient({
         )}
         {(tab === "accounts" || tab === "contacts" || tab === "recent") && (
           <div className="mt-4 flex items-center gap-2">
-            <div className="relative ml-auto">
+            {tab === "contacts" && (
+              <select
+                aria-label="Sort contacts"
+                className={`${selectCls} ml-auto`}
+                value={contactSort}
+                onChange={(e) => { setContactSort(e.target.value as "name" | "leads"); resetPage(); }}
+              >
+                <option value="name">Sort: Name (A–Z)</option>
+                <option value="leads">Sort: Top leads</option>
+              </select>
+            )}
+            <div className={`relative ${tab === "contacts" ? "" : "ml-auto"}`}>
               <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-faint">
                 <I n="search" size={13} />
               </span>
@@ -778,6 +807,7 @@ export default function DealsClient({
         )}
 
         {tab === "contacts" && (
+          <>
           <div className="card mt-4 overflow-hidden">
             <table className="w-full text-[13px]" id="contacts-table">
               <thead>
@@ -786,6 +816,7 @@ export default function DealsClient({
                   <th className="px-4 py-3 font-semibold">Title</th>
                   <th className="px-4 py-3 font-semibold">Company</th>
                   <th className="px-4 py-3 font-semibold">Email</th>
+                  <th className="px-4 py-3 font-semibold">Lead Score</th>
                   <th className="px-4 py-3 font-semibold">Added</th>
                 </tr>
               </thead>
@@ -807,15 +838,31 @@ export default function DealsClient({
                     <td className="px-4 py-3 text-ink2">{c.title ?? "—"}</td>
                     <td className="px-4 py-3 text-ink2">{c.company ?? "—"}</td>
                     <td className="px-4 py-3 text-ink2">{c.email ?? "—"}</td>
+                    <td className="px-4 py-3"><LeadChip score={c.lead.score} band={c.lead.band} /></td>
                     <td className="px-4 py-3 text-ink2">{c.addedLabel}</td>
                   </tr>
                 ))}
                 {contactsPage.length === 0 && (
-                  <tr><td colSpan={5} className="px-5 py-8 text-center text-muted">No contacts yet.</td></tr>
+                  <tr><td colSpan={6} className="px-5 py-8 text-center text-muted">No contacts yet.</td></tr>
                 )}
               </tbody>
             </table>
           </div>
+          <div className="card mt-3 px-4 py-3">
+            <p className="flex items-center gap-1.5 text-[12px] font-bold text-ink2">
+              <I n="info" size={13} className="text-faint" /> How lead scores work
+            </p>
+            <div className="mt-1.5 flex flex-col gap-1">
+              {LEAD_SCORE_RULES.map((r, i) => (
+                <p key={i} className="text-[11.5px] leading-snug text-muted">{r}</p>
+              ))}
+            </div>
+            <p className="mt-1.5 text-[11.5px] text-muted">
+              Scores come only from the contact&apos;s real record and their company&apos;s deals — open a
+              contact to see exactly which rules fired.
+            </p>
+          </div>
+          </>
         )}
 
         {tab === "recent" && (
@@ -1049,6 +1096,7 @@ function DealPanel({
             ["timeline", "Timeline"],
             ["insights", "Insights"],
             ["notes", "AI Notes"],
+            ["prep", "Prep"],
           ] as [PanelTab, string][]
         ).map(([key, label]) => (
           <button
@@ -1268,6 +1316,123 @@ function DealPanel({
           )}
         </div>
       )}
+
+      {panelTab === "prep" && (
+        <div className="mt-3.5">
+          <p className="text-[12.5px] leading-snug text-muted">
+            Everything known about {company} before you walk in — pulled from this deal&apos;s real
+            records, nothing invented.
+          </p>
+
+          <h5 className="mt-4 text-[13px] font-bold">The deal</h5>
+          <div className="mt-2 flex flex-col gap-2 text-[12.5px]">
+            <span className="flex items-center gap-2.5">
+              <span className="w-[96px] text-muted">Stage</span>
+              <span className={`ml-auto rounded-full px-2.5 py-[3px] text-[11px] font-semibold ${STAGE_PILL[deal.stage] ?? "bg-canvas text-muted"}`}>{deal.stage}</span>
+            </span>
+            <span className="flex items-center gap-2.5">
+              <span className="w-[96px] text-muted">Amount</span>
+              <span className="ml-auto font-semibold">{money(deal.amount, currency)}</span>
+            </span>
+            <span className="flex items-center gap-2.5">
+              <span className="w-[96px] text-muted">Close date</span>
+              <span className="ml-auto font-semibold">{deal.closeDateLabel ?? "—"}</span>
+            </span>
+            <span className="flex items-center gap-2.5">
+              <span className="w-[96px] text-muted">Last activity</span>
+              <span className="ml-auto font-semibold">
+                {deal.lastActivityLabel}
+                {deal.daysSilent > 0 && <span className="text-muted"> ({deal.daysSilent}d quiet)</span>}
+              </span>
+            </span>
+            <span className="flex items-center gap-2.5">
+              <span className="w-[96px] text-muted">Owner</span>
+              <span className="ml-auto font-semibold">{deal.ownerName ?? "—"}</span>
+            </span>
+            {deal.health && (
+              <span className="flex items-center gap-2.5">
+                <span className="w-[96px] text-muted">Health</span>
+                <span className="ml-auto font-semibold text-red">{deal.health.label}</span>
+              </span>
+            )}
+            <span className="flex items-center gap-2.5">
+              <span className="w-[96px] text-muted">Account open</span>
+              <span className="ml-auto font-semibold">
+                {deal.prep.accountOpenCount} {deal.prep.accountOpenCount === 1 ? "deal" : "deals"} · {money(deal.prep.accountOpenValue, currency)}
+              </span>
+            </span>
+            {deal.signatureStatus && (
+              <span className="flex items-center gap-2.5">
+                <span className="w-[96px] text-muted">Signature</span>
+                <span className="ml-auto font-semibold capitalize">{deal.signatureStatus}</span>
+              </span>
+            )}
+          </div>
+          <p className="mt-2.5 rounded-xl bg-violet-soft px-3 py-2.5 text-[12px] leading-snug text-ink2">
+            {deal.insight.summary}
+          </p>
+
+          <h5 className="mt-5 text-[13px] font-bold">People at {company}</h5>
+          <div className="mt-2 flex flex-col gap-2">
+            {deal.prep.people.map((p, i) => (
+              <div key={i} className="flex items-center gap-2.5 rounded-xl border border-line px-3 py-2.5">
+                <span className="flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full bg-primary-tint text-[9.5px] font-extrabold text-primary">
+                  {initials(p.name)}
+                </span>
+                <span className="min-w-0 flex-1 leading-tight">
+                  <span className="block truncate text-[12.5px] font-semibold">{p.name}</span>
+                  <span className="block truncate text-[11px] text-muted">
+                    {[p.title, p.email].filter(Boolean).join(" · ") || "No title or email on file"}
+                  </span>
+                </span>
+              </div>
+            ))}
+            {deal.prep.people.length === 0 && (
+              <p className="text-[12.5px] text-muted">No contacts recorded at this account yet.</p>
+            )}
+          </div>
+
+          <h5 className="mt-5 text-[13px] font-bold">Captured emails &amp; meetings</h5>
+          <div className="mt-2 flex flex-col gap-2">
+            {deal.prep.mentions.map((m, i) => (
+              <div key={i} className="rounded-xl border border-line px-3 py-2.5">
+                <p className="flex items-center gap-2 text-[11px] font-bold tracking-wide text-muted uppercase">
+                  {m.sourceLabel}
+                  <span className="ml-auto font-medium normal-case">{m.when}</span>
+                </p>
+                <p className="mt-1 text-[12.5px] font-semibold">{m.title}</p>
+                {m.snippet && <p className="mt-[2px] text-[12px] leading-snug text-muted">{m.snippet}</p>}
+              </div>
+            ))}
+            {deal.prep.mentions.length === 0 && (
+              <p className="text-[12.5px] text-muted">No calls or emails captured yet.</p>
+            )}
+          </div>
+
+          <h5 className="mt-5 text-[13px] font-bold">Proposals</h5>
+          <div className="mt-2 flex flex-col gap-2">
+            {deal.prep.pendingProposals.map((p, i) => (
+              <div key={`p${i}`} className="flex items-start gap-2.5 rounded-xl border border-line px-3 py-2.5">
+                <span className="min-w-0 flex-1 text-[12.5px] leading-snug font-medium text-ink2">{p.title}</span>
+                <span className="shrink-0 rounded-full bg-amber-tint px-2 py-[1px] text-[10.5px] font-bold text-amber">
+                  Pending{p.confidence != null ? ` · ${p.confidence}%` : ""}
+                </span>
+                <span className="shrink-0 text-[11px] text-faint">{p.when}</span>
+              </div>
+            ))}
+            {deal.prep.decidedProposals.map((p, i) => (
+              <div key={`d${i}`} className="flex items-start gap-2.5 rounded-xl border border-line px-3 py-2.5">
+                <span className="min-w-0 flex-1 text-[12.5px] leading-snug font-medium text-ink2">{p.title}</span>
+                <span className="shrink-0 rounded-full bg-canvas px-2 py-[1px] text-[10.5px] font-bold text-muted capitalize">{p.status}</span>
+                <span className="shrink-0 text-[11px] text-faint">{p.when}</span>
+              </div>
+            ))}
+            {deal.prep.pendingProposals.length === 0 && deal.prep.decidedProposals.length === 0 && (
+              <p className="text-[12.5px] text-muted">No proposals recorded for this deal yet.</p>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1419,6 +1584,28 @@ function ContactPanel({ contact, onClose, currency }: { contact: ContactRow; onC
           <span className="w-[86px] text-muted">Added</span>
           <span className="ml-auto font-semibold">{contact.addedLabel}</span>
         </span>
+      </div>
+
+      <div className="mt-5 rounded-xl bg-violet-soft px-3.5 py-3">
+        <div className="flex items-center gap-1.5">
+          <I n="sparkle" size={13} className="text-violet" />
+          <h5 className="text-[13px] font-bold">Lead Score</h5>
+          <span className="ml-auto"><LeadChip score={contact.lead.score} band={contact.lead.band} /></span>
+        </div>
+        {contact.lead.reasons.length > 0 ? (
+          <div className="mt-2 flex flex-col gap-1 border-t border-violet/10 pt-2">
+            {contact.lead.reasons.map((r, i) => (
+              <p key={i} className="flex items-baseline justify-between gap-2 text-[11.5px] text-muted">
+                <span>{r.text}</span>
+                <span className="shrink-0 font-bold text-green">+{r.points}</span>
+              </p>
+            ))}
+          </div>
+        ) : (
+          <p className="mt-2 text-[12px] leading-snug text-muted">
+            No signals yet — no email, title, company deals or captured mentions on this record.
+          </p>
+        )}
       </div>
 
       <h5 className="mt-5 text-[13px] font-bold">Deals at {contact.company ?? "their company"}</h5>

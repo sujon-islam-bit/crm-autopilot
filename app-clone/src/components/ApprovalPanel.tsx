@@ -123,6 +123,13 @@ export default function ApprovalPanel({
                         onChange={(e) => setValues((v) => ({ ...v, [r.field]: e.target.value }))}
                         className="w-full rounded-lg border border-line bg-white px-2 py-1.5 text-[12.5px]"
                       />
+                    ) : r.edit === "textarea" ? (
+                      <textarea
+                        value={values[r.field] ?? r.proposed}
+                        onChange={(e) => setValues((v) => ({ ...v, [r.field]: e.target.value }))}
+                        rows={7}
+                        className="w-full rounded-lg border border-line bg-white px-2 py-1.5 text-[12.5px] leading-relaxed"
+                      />
                     ) : (
                       <input
                         type="text"
@@ -135,6 +142,8 @@ export default function ApprovalPanel({
                     <span className="inline-block rounded-md bg-violet-tint px-2 py-[3px] text-[12px] font-semibold text-violet">
                       {r.proposed}
                     </span>
+                  ) : r.edit === "textarea" ? (
+                    <span className="whitespace-pre-wrap">{r.proposed}</span>
                   ) : (
                     r.proposed
                   )}

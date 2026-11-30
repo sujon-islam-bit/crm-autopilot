@@ -4,6 +4,8 @@ import { computeHygiene } from "./hygiene";
 import { getGuardrails, GUARDRAIL_RULES, type GuardrailKey } from "./guardrails";
 import { effectiveHealth } from "./health";
 import { fmtDate, timeAgo, daysSilent } from "./constants";
+import { parseWorkspaceSettings } from "./settings";
+import { getAtRiskAccounts, type AtRiskAccount } from "./atrisk";
 import type { DealView } from "./view";
 
 /**
@@ -96,6 +98,10 @@ export type CleanupData = {
   staleRows: StaleRow[];
   unloggedRows: UnloggedRow[];
   hasConnection: boolean;
+  /** Accounts going quiet (lib/atrisk.ts — same health flags as the
+   *  Stale Deals tab, grouped by company). Read-only alerts. */
+  atRiskAccounts: AtRiskAccount[];
+  currency: string;
 };
 
 const FIELD_LABEL: Record<string, string> = {
@@ -126,6 +132,12 @@ function verdictFor(score: number | null): string | null {
 export async function getCleanupData(workspaceId: string, periodDays: number): Promise<CleanupData> {
   const h = await computeHygiene(workspaceId);
   const guardrails = await getGuardrails(workspaceId);
+  const wsRow = await prisma.workspace.findUnique({
+    where: { id: workspaceId },
+    select: { settings: true },
+  });
+  const currency = parseWorkspaceSettings(wsRow?.settings).currency;
+  const atRiskAccounts = await getAtRiskAccounts(workspaceId, currency);
 
   const [contacts, deals, captures, pending, hygieneProposals, audits, snapshots, connectionCount] =
     await Promise.all([
@@ -412,5 +424,7 @@ export async function getCleanupData(workspaceId: string, periodDays: number): P
     staleRows,
     unloggedRows,
     hasConnection: connectionCount > 0,
+    atRiskAccounts,
+    currency,
   };
 }

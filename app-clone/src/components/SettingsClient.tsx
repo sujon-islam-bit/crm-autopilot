@@ -35,6 +35,7 @@ import {
   deleteWorkspaceAction,
   saveAiPreferencesAction,
   saveNotificationPrefsAction,
+  saveProposalAlertsAction,
   saveDataRetentionAction,
   revokeSessionAction,
   saveIdleTimeoutAction,
@@ -247,6 +248,7 @@ export default function SettingsClient({
   const [assistantLimit, setAssistantLimit] = useState(data.workspace.settings.assistantDailyLimit);
   const [focus, setFocus] = useState(data.workspace.settings.analysisFocus);
   const [prefs, setPrefs] = useState(data.notifications);
+  const [wsAlerts, setWsAlerts] = useState(data.workspace.settings.proposalEmailAlerts);
   const [retention, setRetention] = useState(data.workspace.settings.dataRetentionMonths);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -481,6 +483,7 @@ export default function SettingsClient({
           )}
 
           {section === "notifications" && (
+            <>
             <div className="card p-6">
               <CardHeader
                 icon="bell"
@@ -561,6 +564,58 @@ export default function SettingsClient({
                 </div>
               </div>
             </div>
+
+            <div className="card mt-4 p-6">
+              <CardHeader
+                icon="mail"
+                title="Workspace Alerts"
+                sub="Alerts for the whole workspace — these go to the workspace Owner."
+              />
+              <div className="mt-3 divide-y divide-line/60">
+                {canSettings ? (
+                  <CheckRow
+                    label="Email me when new proposals arrive"
+                    sub="One summary email to the Owner each time a scan creates new proposals"
+                    checked={wsAlerts}
+                    onChange={(v) => {
+                      setWsAlerts(v);
+                      save(() => saveProposalAlertsAction(v));
+                    }}
+                  />
+                ) : (
+                  <div className="flex w-full items-start gap-3 py-2.5">
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[13.5px] font-semibold text-ink">Email me when new proposals arrive</p>
+                      <p className="mt-0.5 text-[12px] leading-snug text-muted">
+                        Currently {wsAlerts ? "on" : "off"} — only the Owner or an Admin can change workspace
+                        alerts.
+                      </p>
+                    </div>
+                    <span
+                      className={`shrink-0 rounded-full px-2.5 py-[3px] text-[11.5px] font-bold ${
+                        wsAlerts ? "bg-green-tint text-green" : "bg-canvas text-muted"
+                      }`}
+                    >
+                      {wsAlerts ? "On" : "Off"}
+                    </span>
+                  </div>
+                )}
+              </div>
+              {data.workspace.settings.proposalAlertsLastNotifiedAt && (
+                <p className="mt-2 text-[12px] text-muted">
+                  Last alert sent{" "}
+                  {new Date(data.workspace.settings.proposalAlertsLastNotifiedAt).toLocaleString("en-US", {
+                    month: "short",
+                    day: "numeric",
+                    hour: "numeric",
+                    minute: "2-digit",
+                  })}{" "}
+                  · {data.workspace.settings.proposalAlertsLastCount}{" "}
+                  {data.workspace.settings.proposalAlertsLastCount === 1 ? "proposal" : "proposals"}
+                </p>
+              )}
+            </div>
+            </>
           )}
 
           {section === "security" && (

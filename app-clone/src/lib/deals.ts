@@ -4,6 +4,7 @@ import { fmtDate, timeAgo, daysSilent, money, moneyShort } from "./constants";
 import { parseWorkspaceSettings } from "./settings";
 import { effectiveHealth } from "./health";
 import { computeCloseLikelihood, STAGE_ORDER, type DealInsightResult } from "./insight";
+import { computeLeadScore, type LeadScoreResult } from "./lead-score";
 import { getPipelineData, resolvePeriod, type KpiDelta } from "./pipeline";
 import { decryptJson } from "./crypto";
 
@@ -84,6 +85,16 @@ export type DealRow = {
   timeline: TimelineEvent[];
   notes: DealNote[];
   signatureStatus: string | null;
+  /** Meeting Prep: everything known about this deal's account + people,
+   *  aggregated from the same rows (see the Prep tab in the deal panel). */
+  prep: {
+    people: { name: string; title: string | null; email: string | null }[];
+    accountOpenCount: number;
+    accountOpenValue: number;
+    pendingProposals: { title: string; confidence: number | null; when: string }[];
+    decidedProposals: { title: string; status: string; when: string }[];
+    mentions: { title: string; sourceLabel: string; when: string; snippet: string }[];
+  };
 };
 
 export type AccountRow = {
@@ -107,6 +118,8 @@ export type ContactRow = {
   addedLabel: string;
   deals: { id: string; name: string; stage: string; amount: number | null }[];
   proposals: { title: string; status: string; when: string }[];
+  /** Lead score from lib/lead-score.ts — formula over real fields only. */
+  lead: LeadScoreResult;
 };
 
 export type RecentRow = {
@@ -139,7 +152,7 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
   const now = new Date();
   const wsRow = await prisma.workspace.findUnique({ where: { id: workspaceId }, select: { settings: true } });
   const currency = parseWorkspaceSettings(wsRow?.settings).currency;
-  let [pipeline, deals, contacts, accountsTable, proposals, signatures, audits, connections] =
+  let [pipeline, deals, contacts, accountsTable, proposals, signatures, audits, connections, allCaptures] =
     await Promise.all([
       getPipelineData(workspaceId, resolvePeriod({ period: "30" })),
       prisma.crmDeal.findMany({ where: { workspaceId }, orderBy: { amount: "desc" } }),
@@ -153,6 +166,7 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
       prisma.signatureRequest.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" } }),
       prisma.auditEvent.findMany({ where: { workspaceId }, orderBy: { createdAt: "desc" } }),
       prisma.connection.findMany({ where: { workspaceId } }),
+      prisma.capture.findMany({ where: { workspaceId }, orderBy: { occurredAt: "desc" } }),
     ]);
 
   // Sales Rep scope (Settings → Team): the page only ever shows records
@@ -415,6 +429,49 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
 
     const contact = d.company ? contactByCompany.get(d.company) : undefined;
     const topPending = pending[0];
+
+    // ---- Meeting Prep: aggregate everything known about this deal's
+    // account + people from the rows already loaded ----
+    const accountDeals = d.company ? deals.filter((x) => x.company === d.company) : [d];
+    const accountOpen = accountDeals.filter((x) => !TERMINAL.includes(x.stage));
+    const people = d.company
+      ? contacts
+          .filter((c) => c.company === d.company)
+          .map((c) => ({ name: c.name, title: c.title, email: c.email }))
+      : [];
+    const mentionNeedles = [d.company, contact?.name].filter(
+      (s): s is string => Boolean(s && s.trim()),
+    );
+    const mentions = mentionNeedles.length
+      ? allCaptures
+          .filter((cap) => {
+            const text = `${cap.title}\n${cap.fromLabel ?? ""}\n${cap.body}`.toLowerCase();
+            return mentionNeedles.some((n) => text.includes(n.toLowerCase()));
+          })
+          .slice(0, 5)
+          .map((cap) => ({
+            title: cap.title,
+            sourceLabel: SOURCE_LABEL[cap.source] ?? "Source",
+            when: timeAgo(cap.occurredAt),
+            snippet: cap.snippet || cap.body.slice(0, 160),
+          }))
+      : [];
+    const prep = {
+      people,
+      accountOpenCount: accountOpen.length,
+      accountOpenValue: accountOpen.reduce((s, x) => s + (x.amount ?? 0), 0),
+      pendingProposals: pending.map((p) => ({
+        title: p.title,
+        confidence: p.confidence,
+        when: timeAgo(p.createdAt),
+      })),
+      decidedProposals: dealProps
+        .filter((p) => p.status !== "pending")
+        .slice(0, 5)
+        .map((p) => ({ title: p.title, status: p.status, when: timeAgo(p.decidedAt ?? p.createdAt) })),
+      mentions,
+    };
+
     return {
       id: d.id,
       externalId: d.externalId,
@@ -446,6 +503,7 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
       timeline: events,
       notes,
       signatureStatus: sigByDeal.get(d.externalId) ?? null,
+      prep,
     };
   });
 
@@ -476,6 +534,9 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
     .sort((a, b) => b.openValue - a.openValue || a.name.localeCompare(b.name));
 
   // ---- contacts ----
+  const captureTexts = allCaptures.map(
+    (cap) => `${cap.title}\n${cap.fromLabel ?? ""}\n${cap.body}`.toLowerCase(),
+  );
   const contactRows: ContactRow[] = contacts.map((c) => {
     const related = proposals.filter((p) => {
       const det = (p.detail ?? {}) as Record<string, unknown>;
@@ -483,6 +544,18 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
         (typeof det.email === "string" && c.email && det.email.toLowerCase() === c.email.toLowerCase()) ||
         p.title.includes(c.name)
       );
+    });
+    const lead = computeLeadScore({
+      email: c.email,
+      title: c.title,
+      company: c.company,
+      industry: c.industry,
+      openDeals: deals
+        .filter((d) => c.company && d.company === c.company && !TERMINAL.includes(d.stage))
+        .map((d) => ({ amount: d.amount, stage: d.stage, lastActivityAt: d.lastActivityAt })),
+      captureMentions: captureTexts.filter((t) => t.includes(c.name.toLowerCase())).length,
+      hasProposalRef: related.length > 0,
+      now,
     });
     return {
       id: c.id,
@@ -496,6 +569,7 @@ export async function getDealsData(workspaceId: string, scopeOwnerName?: string)
         .filter((d) => c.company && d.company === c.company)
         .map((d) => ({ id: d.id, name: d.name, stage: d.stage, amount: d.amount })),
       proposals: related.slice(0, 4).map((p) => ({ title: p.title, status: p.status, when: timeAgo(p.createdAt) })),
+      lead,
     };
   });
 

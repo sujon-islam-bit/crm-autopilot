@@ -32,6 +32,16 @@ export type WorkspaceSettings = {
   billingEmail: string;
   /** Trial: the one-time "trial ending soon" warning email has gone out. */
   trialWarningEmailSent: boolean;
+  /** Notifications: email the workspace Owner when a scan creates new
+   *  proposals (one summary email per scan). Default ON. */
+  proposalEmailAlerts: boolean;
+  /** Notifications: when the last proposal-alert email went out (ISO). */
+  proposalAlertsLastNotifiedAt: string | null;
+  /** Notifications: how many proposals the last alert covered. */
+  proposalAlertsLastCount: number;
+  /** Notifications: ids the alerts have already covered, so the same
+   *  batch can never be emailed twice. */
+  proposalAlertsLastIds: string[];
 };
 
 export const WORKSPACE_SETTINGS_DEFAULTS: WorkspaceSettings = {
@@ -51,6 +61,10 @@ export const WORKSPACE_SETTINGS_DEFAULTS: WorkspaceSettings = {
   selectedPlan: null,
   billingEmail: "",
   trialWarningEmailSent: false,
+  proposalEmailAlerts: true,
+  proposalAlertsLastNotifiedAt: null,
+  proposalAlertsLastCount: 0,
+  proposalAlertsLastIds: [],
 };
 
 export function parseWorkspaceSettings(raw: unknown): WorkspaceSettings {
@@ -102,6 +116,16 @@ export function parseWorkspaceSettings(raw: unknown): WorkspaceSettings {
         : null,
     billingEmail: typeof o.billingEmail === "string" ? o.billingEmail : "",
     trialWarningEmailSent: o.trialWarningEmailSent === true,
+    proposalEmailAlerts: o.proposalEmailAlerts !== false,
+    proposalAlertsLastNotifiedAt:
+      typeof o.proposalAlertsLastNotifiedAt === "string" ? o.proposalAlertsLastNotifiedAt : null,
+    proposalAlertsLastCount:
+      typeof o.proposalAlertsLastCount === "number" && Number.isFinite(o.proposalAlertsLastCount)
+        ? Math.max(0, Math.round(o.proposalAlertsLastCount))
+        : 0,
+    proposalAlertsLastIds: Array.isArray(o.proposalAlertsLastIds)
+      ? o.proposalAlertsLastIds.filter((x): x is string => typeof x === "string").slice(-100)
+      : [],
   };
 }
 

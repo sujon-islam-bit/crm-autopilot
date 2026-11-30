@@ -581,6 +581,13 @@ export default function HistoryClient({
           <h2 className="text-[24px] font-extrabold leading-tight tracking-[-0.02em] text-[#16161A]">History</h2>
           <p className="text-[13px] text-[#5E5E6A]">See every change, and roll anything back if needed.</p>
         </div>
+        <Link
+          href="/activity/report"
+          className="ml-auto flex items-center gap-1.5 rounded-[10px] bg-[#18181B] px-3.5 py-2 text-[13px] font-semibold text-white transition hover:opacity-90"
+        >
+          <I n="file" size={14} sw={2.2} />
+          Weekly Report
+        </Link>
       </div>
 
       {/* overview cards */}

@@ -9,6 +9,10 @@ import DealDrawer from "@/components/DealDrawer";
 import { STAGES, money, moneyShort } from "@/lib/constants";
 import type { DealView } from "@/lib/view";
 import type { Insight, Kpi, MovementRow } from "@/lib/pipeline";
+import type { ForecastData } from "@/lib/forecast";
+import ForecastView from "./ForecastView";
+import type { WinLossData } from "@/lib/winloss";
+import WinLossView from "./WinLossView";
 
 type PeriodInfo = { key: string; days: number; startISO: string; endISO: string };
 type TabKey = "all" | "progressed" | "stalled" | "slipped" | "wonlost";
@@ -132,6 +136,8 @@ export default function PipelineClient({
   owners,
   hasConnection,
   currency,
+  forecast,
+  winloss,
 }: {
   period: PeriodInfo;
   kpis: Kpi[];
@@ -142,8 +148,11 @@ export default function PipelineClient({
   owners: string[];
   hasConnection: boolean;
   currency: string;
+  forecast: ForecastData;
+  winloss: WinLossData;
 }) {
   const router = useRouter();
+  const [view, setView] = useState<"compare" | "forecast" | "winloss">("compare");
   const [tab, setTab] = useState<TabKey>("all");
   const [query, setQuery] = useState("");
   const [showFilters, setShowFilters] = useState(false);
@@ -226,6 +235,8 @@ export default function PipelineClient({
           </p>
         </div>
         <div className="flex items-center gap-3">
+          {view === "compare" && (
+            <>
           <div className="relative">
             <div className="flex items-center rounded-xl bg-[#F1EFF6] p-1">
               {(["7", "30", "90"] as const).map((p) => (
@@ -289,9 +300,35 @@ export default function PipelineClient({
             <I n="download" size={14} sw={2.2} />
             Export Report
           </button>
+            </>
+          )}
         </div>
       </div>
 
+      {/* View tabs: Pipeline Compare | Forecast | Win/Loss */}
+      <div className="mt-5 inline-flex items-center rounded-xl bg-[#F1EFF6] p-1">
+        {(
+          [
+            { key: "compare", label: "Pipeline Compare" },
+            { key: "forecast", label: "Forecast" },
+            { key: "winloss", label: "Win/Loss" },
+          ] as const
+        ).map((v) => (
+          <button
+            key={v.key}
+            type="button"
+            onClick={() => setView(v.key)}
+            className={`rounded-lg px-3.5 py-1.5 text-[12.5px] font-semibold transition ${
+              view === v.key ? "bg-white text-ink shadow-sm" : "text-muted hover:text-ink"
+            }`}
+          >
+            {v.label}
+          </button>
+        ))}
+      </div>
+
+      {view === "compare" ? (
+        <>
       {/* KPI cards */}
       <div className="mt-5 grid grid-cols-4 gap-4">
         {kpis.map((k) => (
@@ -578,6 +615,12 @@ export default function PipelineClient({
         <div className="fixed inset-0 z-30">
           <DealDrawer deal={selected} onClose={() => setSelected(null)} currency={currency} />
         </div>
+      )}
+        </>
+      ) : view === "forecast" ? (
+        <ForecastView forecast={forecast} currency={currency} />
+      ) : (
+        <WinLossView data={winloss} currency={currency} />
       )}
     </div>
   );

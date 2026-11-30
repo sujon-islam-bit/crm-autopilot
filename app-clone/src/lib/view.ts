@@ -9,7 +9,7 @@ export type DiffRow = {
   proposed: string;
   pill?: boolean;
   /** Set when the user may edit this proposed value before approval. */
-  edit?: "stage" | "date" | "text" | "number";
+  edit?: "stage" | "date" | "text" | "number" | "textarea";
   /** ISO value for date rows (the input's value; `proposed` is display). */
   iso?: string;
 };
@@ -231,7 +231,7 @@ export function toProposalView(
       { field: "Subject", current: "—", proposed: s(d.subject) || "Follow-up", edit: "text" },
     ];
     if (s(d.draftBody))
-      diffRows.push({ field: "Draft", current: "—", proposed: s(d.draftBody) });
+      diffRows.push({ field: "Draft", current: "—", proposed: s(d.draftBody), edit: "textarea" });
   } else if (p.type === "task") {
     diffRows = [{ field: "Task", current: "—", proposed: s(d.taskTitle) || p.title, edit: "text" }];
   }
@@ -255,6 +255,10 @@ export function toProposalView(
     ];
   } else if (p.type === "new_contact") {
     cascade = [{ icon: "user", text: "Adds the contact to your CRM and Contacts list" }];
+  } else if (p.type === "followup_draft" && d.replyDraft === true) {
+    cascade = [
+      { icon: "mail", text: "Approving saves this reply as ready — sending starts when your CRM is connected" },
+    ];
   } else if (p.type === "followup_draft") {
     cascade = [{ icon: "mail", text: "Sends only after approval — from your connected Gmail" }];
   } else {

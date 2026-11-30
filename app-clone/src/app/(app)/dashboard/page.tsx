@@ -5,6 +5,8 @@ import { prisma } from "../../../lib/db";
 import { getDashboardData } from "../../../lib/data";
 import { parseWorkspaceSettings } from "../../../lib/settings";
 import { getMemberActivity, getRepDashboard, getStalledDeals, getStalledSpark } from "../../../lib/team";
+import { getMorningBriefing } from "../../../lib/briefing";
+import { getAtRiskAccounts } from "../../../lib/atrisk";
 import { toProposalView } from "../../../lib/view";
 import { can, hasTeamScope, normalizeRole, ownsDeal } from "../../../lib/permissions";
 import DashboardClient, { type RepStats } from "./DashboardClient";
@@ -31,9 +33,15 @@ async function DashboardInner() {
   });
   const userTimezone = selfRow?.timezone ?? null;
 
+  const currency = parseWorkspaceSettings(workspace.settings).currency;
+
   // ---- Sales Rep: a fully scoped home (own queue, own deals, own pulse) ----
   if (roleKey === "rep") {
     const rep = await getRepDashboard(workspace.id, user.name);
+    const [briefing, atRisk] = await Promise.all([
+      getMorningBriefing(workspace.id, { id: user.id, name: user.name, role }, user.name),
+      getAtRiskAccounts(workspace.id, currency, user.name),
+    ]);
     const connectionCount = await prisma.connection.count({ where: { workspaceId: workspace.id } });
     const top = rep.pending.slice(0, 3);
     const views = await Promise.all(
@@ -83,13 +91,19 @@ async function DashboardInner() {
         repStats={repStats}
         repDeals={rep.ownDeals}
         userTimezone={userTimezone}
-        currency={parseWorkspaceSettings(workspace.settings).currency}
+        currency={currency}
+        briefing={briefing}
+        atRisk={atRisk}
       />
     );
   }
 
   // ---- Standard data set (Owner / Admin / Manager / Viewer) ----
   const data = await getDashboardData(workspace.id);
+  const [briefing, atRisk] = await Promise.all([
+    getMorningBriefing(workspace.id, { id: user.id, name: user.name, role }),
+    getAtRiskAccounts(workspace.id, currency),
+  ]);
 
   const top = data.pending.slice(0, 3);
   const pairs = await Promise.all(
@@ -166,7 +180,9 @@ async function DashboardInner() {
         stalledSpark={stalledSpark}
         memberActivity={memberActivity}
         userTimezone={userTimezone}
-        currency={parseWorkspaceSettings(workspace.settings).currency}
+        currency={currency}
+        briefing={briefing}
+        atRisk={atRisk}
       />
     );
   }
@@ -189,7 +205,9 @@ async function DashboardInner() {
       canEditDraft={canEditDraft}
       teamPerformance={teamPerformance}
       userTimezone={userTimezone}
-        currency={parseWorkspaceSettings(workspace.settings).currency}
+        currency={currency}
+        briefing={briefing}
+        atRisk={atRisk}
     />
   );
 }

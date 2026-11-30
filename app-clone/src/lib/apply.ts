@@ -64,6 +64,7 @@ function applyEditsToDetail(
     } else if (p.type === "followup_draft") {
       if (f === "To") detail.toName = v;
       else if (f === "Subject") detail.subject = v;
+      else if (f === "Draft") detail.draftBody = v;
     } else if (p.type === "task") {
       if (f === "Task") detail.taskTitle = v;
     } else if (p.type === "hygiene_fix") {

@@ -2,6 +2,8 @@ import { Suspense } from "react";
 import { connection } from "next/server";
 import { requireWorkspace } from "@/lib/session";
 import { getPipelineData, resolvePeriod } from "@/lib/pipeline";
+import { getForecastData } from "@/lib/forecast";
+import { getWinLossData } from "@/lib/winloss";
 import { parseWorkspaceSettings } from "@/lib/settings";
 import PipelineClient from "./PipelineClient";
 
@@ -17,6 +19,8 @@ async function Inner({
   const { workspace } = await requireWorkspace();
   const period = resolvePeriod(sp);
   const data = await getPipelineData(workspace.id, period);
+  const forecast = await getForecastData(workspace.id);
+  const winloss = await getWinLossData(workspace.id);
   return (
     <PipelineClient
       period={{ key: period.key, days: period.days, startISO: period.start.toISOString(), endISO: period.end.toISOString() }}
@@ -28,6 +32,8 @@ async function Inner({
       owners={data.owners}
       hasConnection={data.hasConnection}
       currency={parseWorkspaceSettings(workspace.settings).currency}
+      forecast={forecast}
+      winloss={winloss}
     />
   );
 }

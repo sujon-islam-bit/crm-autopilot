@@ -6,6 +6,8 @@ import { STAGES, daysSilent } from "./constants";
 import { categoryFor } from "./category";
 import { getGuardrails } from "./guardrails";
 import { recordHealthSnapshot } from "./snapshot";
+import { generateEmailReplyDrafts } from "./reply-drafts";
+import { maybeNotifyNewProposals } from "./notify";
 import type { Prisma } from "../generated/prisma/client";
 
 const TYPES = [
@@ -74,6 +76,15 @@ export async function runEngineForWorkspace(workspaceId: string): Promise<{
     return { proposals: 0, processed: 0 };
   }
 
+  // Email reply drafts first: every unprocessed incoming email gets a
+  // reply draft (LLM when it answers, template when it doesn't — the
+  // scan never blocks on the model). Their captures are "covered" so
+  // the LLM pass below won't draft a second reply for the same email.
+  const drafts = await generateEmailReplyDrafts(workspaceId, captures).catch(() => ({
+    created: [] as { id: string; title: string }[],
+    coveredCaptureIds: new Set<string>(),
+  }));
+
   const deals = await prisma.crmDeal.findMany({
     where: { workspaceId },
     select: { externalId: true, name: true, company: true, stage: true, amount: true },
@@ -118,8 +129,10 @@ If nothing is worth proposing, reply [].`;
   const raw = await askAiJson(prompt);
   if (raw === null) {
     // The AI did not answer — captures must NOT be marked processed.
+    // The reply drafts above are template-backed and still stand.
+    await maybeNotifyNewProposals(workspaceId, drafts.created);
     await recordHealthSnapshot(workspaceId);
-    return { proposals: 0, processed: 0, error: "AI unavailable" };
+    return { proposals: drafts.created.length, processed: 0, error: "AI unavailable" };
   }
   const items = (Array.isArray(raw) ? raw : []) as AiItem[];
 
@@ -129,9 +142,16 @@ If nothing is worth proposing, reply [].`;
   const enrichAllowed = guardrails.effective.autoEnrich;
 
   let created = 0;
+  const createdList: { id: string; title: string }[] = [...drafts.created];
   for (const item of items) {
     if (!item.type || !TYPES.includes(item.type as (typeof TYPES)[number])) continue;
     if (!item.title) continue;
+    // An email that already carries a reply draft never gets a second one.
+    if (item.type === "followup_draft") {
+      const idx0 = typeof item.captureIndex === "number" ? item.captureIndex : -1;
+      const cap0 = idx0 >= 0 && idx0 < captures.length ? captures[idx0] : captures[0];
+      if (cap0 && drafts.coveredCaptureIds.has(cap0.id)) continue;
+    }
     if (!enrichAllowed && categoryFor(item.type, (item.detail ?? {}) as Record<string, unknown>) === "enrichment") {
       continue;
     }
@@ -179,6 +199,7 @@ If nothing is worth proposing, reply [].`;
       },
     });
     created++;
+    createdList.push({ id: proposal.id, title: proposal.title });
     await audit(workspaceId, "proposed", `AI proposed: ${proposal.title}`, {
       meta: { proposalId: proposal.id, type: proposal.type },
     });
@@ -189,6 +210,7 @@ If nothing is worth proposing, reply [].`;
     data: { processedAt: new Date() },
   });
   await refreshHealthFlags(workspaceId);
+  await maybeNotifyNewProposals(workspaceId, createdList);
   await recordHealthSnapshot(workspaceId);
-  return { proposals: created, processed: captures.length };
+  return { proposals: created + drafts.created.length, processed: captures.length };
 }

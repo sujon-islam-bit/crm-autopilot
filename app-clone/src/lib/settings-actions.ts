@@ -466,6 +466,20 @@ export async function saveNotificationPrefsAction(prefs: NotificationPrefs) {
   return { ok: true };
 }
 
+/** Workspace alerts: the "email me when new proposals arrive" switch.
+ *  A workspace-level preference (Owner/Admin), deliberately NOT
+ *  trial-gated — the trial build left notifications writable so a
+ *  view-only workspace can still manage its alerts. */
+export async function saveProposalAlertsAction(enabled: boolean) {
+  const { workspace, role } = await requireWorkspace();
+  if (!can(role, "settings.write")) {
+    return { ok: false, error: "Only the Owner or an Admin can change workspace alerts" };
+  }
+  await writeWorkspaceSettings(workspace.id, { proposalEmailAlerts: enabled === true });
+  refreshSettings();
+  return { ok: true };
+}
+
 // ---------- Security ----------
 
 export async function saveDataRetentionAction(months: number) {
