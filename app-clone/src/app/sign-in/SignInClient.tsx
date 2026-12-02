@@ -5,9 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { authClient } from "../../lib/auth-client";
 import AuthShell, {
+  AuthError,
   PasswordField,
+  authCodeInputCls,
+  authCodeInputInvalidCls,
   authGhostBtnCls,
   authInputCls,
+  authInputInvalidCls,
+  authLinkCls,
   authPrimaryBtnCls,
 } from "../../components/auth/AuthShell";
 
@@ -129,7 +134,7 @@ export default function SignInClient() {
       footer={
         <>
           New to Vouchso?{" "}
-          <Link href="/sign-up" className="font-semibold text-hs-brand-dark hover:underline">
+          <Link href="/sign-up" className={`${authLinkCls} inline-flex min-h-[44px] items-center px-1`}>
             Create a free account
           </Link>
         </>
@@ -150,13 +155,17 @@ export default function SignInClient() {
               placeholder="you@company.com"
               autoComplete="email"
               autoFocus
-              className={authInputCls}
+              aria-invalid={!!error || undefined}
+              className={error ? authInputInvalidCls : authInputCls}
             />
-            <div className="mt-4 mb-1.5 flex items-baseline justify-between">
+            <div className="mt-4 mb-1 flex items-center justify-between">
               <label className="block text-[13px] font-semibold text-hs-ink" htmlFor="si-password">
                 Password
               </label>
-              <Link href="/forgot-password" className="text-[12.5px] font-semibold text-hs-brand-dark hover:underline">
+              <Link
+                href="/forgot-password"
+                className={`${authLinkCls} inline-flex min-h-[44px] items-center pl-3 text-[12.5px]`}
+              >
                 Forgot password?
               </Link>
             </div>
@@ -166,8 +175,9 @@ export default function SignInClient() {
               onChange={setPassword}
               placeholder="Your password"
               autoComplete="current-password"
+              invalid={!!error}
             />
-            {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+            {error && <AuthError>{error}</AuthError>}
             <button disabled={busy} className={`${authPrimaryBtnCls} mt-5`}>
               {busy ? "Signing in…" : "Sign in"}
             </button>
@@ -202,16 +212,17 @@ export default function SignInClient() {
             placeholder="you@company.com"
             autoComplete="email"
             autoFocus
-            className={authInputCls}
+            aria-invalid={!!error || undefined}
+            className={error ? authInputInvalidCls : authInputCls}
           />
-          {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+          {error && <AuthError>{error}</AuthError>}
           <button disabled={busy} className={`${authPrimaryBtnCls} mt-5`}>
             {busy ? "Sending…" : "Send code"}
           </button>
           <button
             type="button"
             onClick={() => switchMode("password")}
-            className="mt-3 w-full text-center text-[12.5px] font-semibold text-hs-mute hover:text-hs-ink"
+            className="mt-2 flex min-h-[44px] w-full items-center justify-center text-center text-[12.5px] font-semibold text-hs-mute transition-colors hover:text-hs-ink"
           >
             Use my password instead
           </button>
@@ -227,16 +238,17 @@ export default function SignInClient() {
             onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="6-digit code"
             autoFocus
-            className="w-full rounded-[8px] border border-hs-line bg-white px-3.5 py-2.5 text-center text-[18px] font-bold tracking-[0.3em] text-hs-ink placeholder:text-hs-mute/60 focus:border-hs-brand focus:outline-none focus:ring-2 focus:ring-hs-tint"
+            aria-invalid={!!error || undefined}
+            className={error ? authCodeInputInvalidCls : authCodeInputCls}
           />
-          {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+          {error && <AuthError>{error}</AuthError>}
           <button disabled={busy || code.length !== 6} className={`${authPrimaryBtnCls} mt-4`}>
             {busy ? "Checking…" : "Sign in"}
           </button>
           <button
             type="button"
             onClick={() => switchMode("otp-email")}
-            className="mt-3 w-full text-center text-[12.5px] font-semibold text-hs-mute hover:text-hs-ink"
+            className="mt-2 flex min-h-[44px] w-full items-center justify-center text-center text-[12.5px] font-semibold text-hs-mute transition-colors hover:text-hs-ink"
           >
             Use a different email
           </button>
@@ -254,13 +266,16 @@ export default function SignInClient() {
             }
             placeholder={tfBackup ? "Backup code" : "6-digit code"}
             autoFocus
+            aria-invalid={!!error || undefined}
             className={
               tfBackup
-                ? `${authInputCls} text-center font-mono`
-                : "w-full rounded-[8px] border border-hs-line bg-white px-3.5 py-2.5 text-center text-[18px] font-bold tracking-[0.3em] text-hs-ink placeholder:text-hs-mute/60 focus:border-hs-brand focus:outline-none focus:ring-2 focus:ring-hs-tint"
+                ? `${error ? authInputInvalidCls : authInputCls} text-center font-mono`
+                : error
+                  ? authCodeInputInvalidCls
+                  : authCodeInputCls
             }
           />
-          {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+          {error && <AuthError>{error}</AuthError>}
           <button disabled={busy || !tfCode.trim()} className={`${authPrimaryBtnCls} mt-4`}>
             {busy ? "Checking…" : "Verify & sign in"}
           </button>
@@ -271,7 +286,7 @@ export default function SignInClient() {
               setTfCode("");
               setError("");
             }}
-            className="mt-3 w-full text-center text-[12.5px] font-semibold text-hs-mute hover:text-hs-ink"
+            className="mt-2 flex min-h-[44px] w-full items-center justify-center text-center text-[12.5px] font-semibold text-hs-mute transition-colors hover:text-hs-ink"
           >
             {tfBackup ? "Use my authenticator app instead" : "Use a backup code instead"}
           </button>

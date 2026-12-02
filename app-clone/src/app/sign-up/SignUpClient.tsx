@@ -11,9 +11,14 @@ import {
 } from "../../lib/auth-actions";
 import { SIGNUP_ROLES } from "../../lib/signup-roles";
 import AuthShell, {
+  AuthError,
   PasswordField,
   PasswordHints,
+  authCodeInputCls,
+  authCodeInputInvalidCls,
   authInputCls,
+  authInputInvalidCls,
+  authLinkCls,
   authPrimaryBtnCls,
   passwordStrongEnough,
 } from "../../components/auth/AuthShell";
@@ -176,11 +181,17 @@ export default function SignUpClient() {
       sub={titles[step].sub}
       steps={STEPS}
       step={step}
+      badge={step === 0 ? "Free for 14 days · No card required" : undefined}
+      panelPoints={[
+        "14 days free — the full product, not a cut-down demo",
+        "No card required to start your trial",
+        "You approve every CRM change — nothing applied without your yes",
+      ]}
       footer={
         step === 0 ? (
           <>
             Already have an account?{" "}
-            <Link href="/sign-in" className="font-semibold text-hs-brand-dark hover:underline">
+            <Link href="/sign-in" className={`${authLinkCls} inline-flex min-h-[44px] items-center px-1`}>
               Sign in
             </Link>
           </>
@@ -209,17 +220,18 @@ export default function SignUpClient() {
             placeholder="you@company.com"
             autoComplete="email"
             autoFocus
-            className={authInputCls}
+            aria-invalid={!!error || undefined}
+            className={error ? authInputInvalidCls : authInputCls}
           />
           {error && (
-            <p className="mt-3 text-[12.5px] font-medium text-red">
+            <AuthError>
               {error}{" "}
               {error.includes("already has an account") && (
-                <Link href="/sign-in" className="font-semibold underline">
+                <Link href="/sign-in" className={`${authLinkCls} underline`}>
                   Sign in
                 </Link>
               )}
-            </p>
+            </AuthError>
           )}
           <button disabled={busy} className={`${authPrimaryBtnCls} mt-5`}>
             {busy ? "Checking…" : "Continue with email"}
@@ -240,13 +252,14 @@ export default function SignUpClient() {
             placeholder="6-digit code"
             autoFocus
             aria-label="6-digit code from your email"
-            className="w-full rounded-[8px] border border-hs-line bg-white px-3.5 py-2.5 text-center text-[18px] font-bold tracking-[0.3em] text-hs-ink placeholder:text-hs-mute/60 focus:border-hs-brand focus:outline-none focus:ring-2 focus:ring-hs-tint"
+            aria-invalid={!!error || undefined}
+            className={error ? authCodeInputInvalidCls : authCodeInputCls}
           />
-          {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+          {error && <AuthError>{error}</AuthError>}
           <button disabled={busy || code.length !== 6} className={`${authPrimaryBtnCls} mt-4`}>
             {busy ? "Checking…" : "Verify code"}
           </button>
-          <div className="mt-3 flex items-center justify-between text-[12.5px] font-semibold">
+          <div className="mt-2 flex items-center justify-between text-[12.5px] font-semibold">
             <button
               type="button"
               onClick={() => {
@@ -254,11 +267,16 @@ export default function SignUpClient() {
                 setError("");
                 setCode("");
               }}
-              className="text-hs-mute hover:text-hs-ink"
+              className="inline-flex min-h-[44px] items-center pr-3 text-hs-mute transition-colors hover:text-hs-ink"
             >
               Use a different email
             </button>
-            <button type="button" onClick={resendCode} disabled={busy} className="text-hs-brand-dark hover:underline disabled:opacity-60">
+            <button
+              type="button"
+              onClick={resendCode}
+              disabled={busy}
+              className="inline-flex min-h-[44px] items-center pl-3 text-hs-brand-dark transition-colors hover:underline disabled:opacity-60"
+            >
               Resend code
             </button>
           </div>
@@ -277,6 +295,7 @@ export default function SignUpClient() {
             placeholder="Create a strong password"
             autoComplete="new-password"
             autoFocus
+            invalid={!!error}
           />
           <PasswordHints password={password} />
           <label className="mt-4 mb-1.5 block text-[13px] font-semibold text-hs-ink" htmlFor="su-confirm">
@@ -288,8 +307,9 @@ export default function SignUpClient() {
             onChange={setConfirm}
             placeholder="Repeat the password"
             autoComplete="new-password"
+            invalid={!!error}
           />
-          {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+          {error && <AuthError>{error}</AuthError>}
           <button disabled={busy} className={`${authPrimaryBtnCls} mt-5`}>
             {busy ? "Saving…" : "Save password"}
           </button>
@@ -338,7 +358,7 @@ export default function SignUpClient() {
             You're creating this workspace, so you'll be its Owner. This just tells us your
             job — you can invite teammates with their own roles later.
           </p>
-          {error && <p className="mt-3 text-[12.5px] font-medium text-red">{error}</p>}
+          {error && <AuthError>{error}</AuthError>}
           <button disabled={busy} className={`${authPrimaryBtnCls} mt-5`}>
             {busy ? "Creating…" : "Create my workspace"}
           </button>
